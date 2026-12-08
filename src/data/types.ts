@@ -142,8 +142,6 @@ export type CompanyProfile = {
   /** ARR, only where the company discloses it. Millions of the reporting currency. */
   arr?: { valueM: number; label: string | null; asOf: string | null } | null;
   nextEarningsDate?: string | null;
-  /** Demo mode: figures are illustrative, not real company data. */
-  illustrative?: boolean;
 };
 
 /** One reporting period, money values in millions of the reporting currency. */

@@ -105,11 +105,11 @@ export default function Landing() {
             <a href="#private" className="text-white/45 hover:text-white max-md:hidden">
               Private
             </a>
-            <Link to="/demo/india" className="text-white/45 hover:text-white max-sm:hidden">
-              Demo
-            </Link>
-            <Link to={enter} className="text-white hover:text-[#6fcf8f]">
-              {session ? "Dashboard" : "Sign in"}
+            <Link
+              to={enter}
+              className="rounded-[4px] bg-white px-4 py-2.5 text-[#0a1c15] transition-colors hover:bg-[#6fcf8f]"
+            >
+              {session ? "Open dashboard" : "Sign in"}
             </Link>
           </nav>
         </div>
@@ -126,6 +126,16 @@ export default function Landing() {
               <br />
               and pipeline
             </h1>
+            <Link
+              to={enter}
+              className="label-caps group mt-10 inline-flex items-center gap-3 rounded-[4px] bg-white px-6 py-4 text-[#0a1c15] transition-colors hover:bg-[#6fcf8f]"
+            >
+              {session ? "Open dashboard" : "Sign in"}
+              <ArrowRight
+                className="size-4 transition-transform group-hover:translate-x-0.5"
+                aria-hidden
+              />
+            </Link>
           </div>
         </section>
 
@@ -240,23 +250,6 @@ export default function Landing() {
               </div>
             ))}
           </div>
-        </section>
-
-        {/* Closing */}
-        <section className="mx-auto max-w-[1320px] px-5 py-28 sm:px-10 sm:py-40">
-          <p className="font-serif max-w-3xl text-[34px] leading-[1.1] sm:text-[56px]">
-            Every page of the dashboard with fictional figures
-          </p>
-          <Link
-            to="/demo/india"
-            className="label-caps group mt-10 inline-flex items-center gap-3 rounded-[4px] bg-white px-6 py-4 text-[#0a1c15] transition-colors hover:bg-[#6fcf8f]"
-          >
-            View the demo
-            <ArrowRight
-              className="size-4 transition-transform group-hover:translate-x-0.5"
-              aria-hidden
-            />
-          </Link>
         </section>
       </main>
 

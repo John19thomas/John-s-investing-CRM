@@ -1,5 +1,5 @@
 import { Building2, Globe2, IndianRupee } from "lucide-react";
-import { Link, NavLink, Outlet, useNavigate } from "react-router";
+import { NavLink, Outlet, useNavigate } from "react-router";
 import { useRepo } from "@/data/RepoContext";
 import { supabase } from "@/lib/supabase";
 import { cn } from "@/lib/utils";
@@ -13,23 +13,11 @@ const TABS = [
 ] as const;
 
 export default function AppShell() {
-  const { repo, base } = useRepo();
+  const { base } = useRepo();
   const navigate = useNavigate();
-  const demo = repo.mode === "demo";
 
   return (
     <div className="min-h-dvh bg-paper pb-[calc(68px+env(safe-area-inset-bottom))] md:pb-0">
-      {demo && (
-        <div className="border-b border-line bg-paper-2">
-          <div className="mx-auto max-w-[1320px] px-5 py-2 text-[13px] text-ink-2 sm:px-10">
-            Demo with sample data. Private companies are fictional.{" "}
-            <Link to="/" className="underline underline-offset-2 hover:text-ink">
-              Back to overview
-            </Link>
-          </div>
-        </div>
-      )}
-
       <header className="sticky top-0 z-30 bg-paper/90 backdrop-blur">
         <div className="mx-auto flex h-20 max-w-[1320px] items-center gap-10 px-5 sm:px-10">
           <Wordmark to="/" />
@@ -50,22 +38,16 @@ export default function AppShell() {
             ))}
           </nav>
           <div className="label-caps ml-auto md:ml-0">
-            {demo ? (
-              <Link to="/login" className="text-ink-2 hover:text-ink">
-                Sign in
-              </Link>
-            ) : (
-              <button
-                type="button"
-                onClick={async () => {
-                  await supabase.auth.signOut();
-                  navigate("/");
-                }}
-                className="text-ink-2 hover:text-ink"
-              >
-                Sign out
-              </button>
-            )}
+            <button
+              type="button"
+              onClick={async () => {
+                await supabase.auth.signOut();
+                navigate("/");
+              }}
+              className="text-ink-2 hover:text-ink"
+            >
+              Sign out
+            </button>
           </div>
         </div>
       </header>

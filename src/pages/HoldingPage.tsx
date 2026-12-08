@@ -154,13 +154,6 @@ export default function HoldingPage() {
         <ResearchButton holding={holding} profile={profile} name={name} />
       </header>
 
-      {profile?.illustrative && (
-        <p className="border-l-2 border-ink bg-paper-2 px-4 py-3 text-[14px] text-ink-2">
-          Demo: the description is real; financials, valuation and the memo are illustrative, not
-          actual company data.
-        </p>
-      )}
-
       {/* Position */}
       <section>
         <SectionTitle>Your position</SectionTitle>
@@ -679,7 +672,7 @@ function Financials({
         {profile.researchedAt &&
           ` ${formatDistanceToNow(new Date(profile.researchedAt), { addSuffix: true })}`}
         . Check figures against the source documents before relying on them.
-        {profile.notes && !profile.illustrative && <> Notes: {profile.notes}</>}
+        {profile.notes && <> Notes: {profile.notes}</>}
       </p>
     </section>
   );

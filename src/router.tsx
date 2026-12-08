@@ -45,11 +45,8 @@ export const router = createBrowserRouter([
     ),
     children: sections,
   },
-  {
-    path: "/demo",
-    element: <RepoProvider mode="demo">{page(<AppShell />)}</RepoProvider>,
-    children: sections,
-  },
+  // The public demo was removed; old links go to the home page.
+  { path: "/demo/*", element: <Navigate to="/" replace /> },
   {
     path: "/kite/callback",
     element: (

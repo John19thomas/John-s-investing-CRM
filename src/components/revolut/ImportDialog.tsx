@@ -15,13 +15,6 @@ import type { RevolutParseResult } from "@/data/types";
 import { money, qty } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
-const SAMPLE = `Date,Ticker,Type,Quantity,Price per share,Total Amount,Currency,FX Rate
-2025-01-06T14:30:00Z,NVDA,BUY - MARKET,40,USD 128.40,USD 5136,USD,1
-2025-02-03T14:30:00Z,MSFT,BUY - MARKET,12,USD 410.10,USD 4921.20,USD,1
-2025-03-10T14:30:00Z,ASML,BUY - LIMIT,5,USD 690.00,USD 3450,USD,1
-2025-05-12T14:30:00Z,NVDA,SELL - MARKET,10,USD 132.00,USD 1320,USD,1
-2025-06-02T14:30:00Z,VOO,BUY - MARKET,8,USD 500.00,USD 4000,USD,1`;
-
 export function ImportDialog({
   open,
   onOpenChange,
@@ -133,15 +126,6 @@ export function ImportDialog({
               <p className="flex items-start gap-2 rounded-xl bg-loss/8 px-4 py-3 text-sm text-loss">
                 <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden /> {error}
               </p>
-            )}
-            {repo.mode === "demo" && (
-              <button
-                type="button"
-                className="text-left text-sm text-ink-2 underline underline-offset-2"
-                onClick={() => void load(SAMPLE, "sample-revolut-statement.csv")}
-              >
-                No file handy? Try a sample statement
-              </button>
             )}
           </>
         ) : (
