@@ -13,6 +13,7 @@ const PrivatePage = lazy(() => import("@/pages/PrivatePage"));
 const HoldingPage = lazy(() => import("@/pages/HoldingPage"));
 const KiteCallback = lazy(() => import("@/pages/KiteCallback"));
 const Login = lazy(() => import("@/pages/Login"));
+const ResetPassword = lazy(() => import("@/pages/ResetPassword"));
 
 function Loading() {
   return (
@@ -36,6 +37,7 @@ const sections = [
 export const router = createBrowserRouter([
   { path: "/", element: <Landing /> },
   { path: "/login", element: page(<Login />) },
+  { path: "/reset-password", element: page(<ResetPassword />) },
   {
     path: "/app",
     element: (

@@ -94,6 +94,31 @@ export default function Login() {
             {busy ? "Please wait…" : mode === "signin" ? "Sign in" : "Create account"}
           </PillButton>
         </form>
+        {mode === "signin" && (
+          <button
+            type="button"
+            disabled={busy}
+            className="mt-4 text-left text-sm text-ink-2 underline underline-offset-4 hover:text-ink"
+            onClick={async () => {
+              if (!email.trim()) {
+                toast.message("Enter your email above first, then click Forgot password.");
+                return;
+              }
+              setBusy(true);
+              const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
+                redirectTo: `${window.location.origin}/reset-password`,
+              });
+              setBusy(false);
+              if (error) toast.error(error.message);
+              else
+                toast.success("Check your inbox for a link to set a new password.", {
+                  duration: 8000,
+                });
+            }}
+          >
+            Forgot password?
+          </button>
+        )}
         <button
           type="button"
           className="mt-5 text-left text-sm text-ink-3 hover:text-ink"
