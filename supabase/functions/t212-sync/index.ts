@@ -69,19 +69,30 @@ Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   if (req.method !== "POST") return json({ error: "POST only" }, 405);
 
-  const url = Deno.env.get("SUPABASE_URL")!;
-  const db = createClient(url, Deno.env.get("SUPABASE_ANON_KEY")!, {
-    global: { headers: { Authorization: req.headers.get("Authorization") ?? "" } },
-  });
-  const {
-    data: { user },
-  } = await db.auth.getUser();
-  if (!user) return json({ error: "Not signed in" }, 401);
+  // Two callers: the signed-in owner, or the database scheduler with the server-only secret.
   // The API key belongs to the owner, so nobody else may read through it.
-  const admin = createClient(url, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, {
+  const url = Deno.env.get("SUPABASE_URL")!;
+  const db = createClient(url, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, {
     auth: { persistSession: false },
   });
-  if ((await ownerId(admin)) !== user.id) return json({ error: "Not allowed" }, 403);
+  const userId = await ownerId(db);
+  if (!userId) return json({ error: "No owner set" }, 500);
+  const cronSecret = req.headers.get("x-cron-secret");
+  if (cronSecret) {
+    const { data: cfg } = await db
+      .from("app_config")
+      .select("value")
+      .eq("key", "cron_secret")
+      .maybeSingle();
+    if (!cfg?.value || cfg.value !== cronSecret) return json({ error: "Not allowed" }, 401);
+  } else {
+    const caller = createClient(url, Deno.env.get("SUPABASE_ANON_KEY")!, {
+      global: { headers: { Authorization: req.headers.get("Authorization") ?? "" } },
+    });
+    const { data } = await caller.auth.getUser();
+    if (!data.user) return json({ error: "Not signed in" }, 401);
+    if (data.user.id !== userId) return json({ error: "Not allowed" }, 403);
+  }
 
   if (!Deno.env.get("T212_API_KEY"))
     return json(
@@ -104,14 +115,18 @@ Deno.serve(async (req) => {
   const save = async (rows: T212Trade[]) => {
     if (!rows.length) return;
     const { error } = await db.from("transactions").upsert(
-      rows.map((t) => ({ ...t, user_id: user.id, source: "t212" })),
+      rows.map((t) => ({ ...t, user_id: userId, source: "t212" })),
       { onConflict: "user_id,source,external_id" },
     );
     if (error) throw new Error(`Saving trades failed: ${error.message}`);
   };
 
   try {
-    const known = await db.from("holdings").select("symbol, isin").eq("source", "t212");
+    const known = await db
+      .from("holdings")
+      .select("symbol, isin")
+      .eq("user_id", userId)
+      .eq("source", "t212");
     if (known.error) throw new Error(known.error.message);
     const symbols = new Map<string, string>();
     for (const h of known.data) if (h.isin) symbols.set(h.isin, h.symbol);
@@ -142,7 +157,7 @@ Deno.serve(async (req) => {
 
       const rows = positions.map(({ ticker: _t, ...p }) => ({
         ...p,
-        user_id: user.id,
+        user_id: userId,
         source: "t212",
         pnl: p.last_price != null ? (p.last_price - p.avg_price) * p.quantity : null,
         snapshot_at: now,
@@ -159,7 +174,7 @@ Deno.serve(async (req) => {
       const gone = await db
         .from("holdings")
         .delete()
-        .eq("user_id", user.id)
+        .eq("user_id", userId)
         .eq("source", "t212")
         .lt("snapshot_at", now);
       if (gone.error) throw new Error(`Clearing sold holdings failed: ${gone.error.message}`);
@@ -171,7 +186,7 @@ Deno.serve(async (req) => {
           positions.reduce((a, p) => a + p.quantity * f(p) * fx.get(p.currency)!, 0);
         const snap = await db.from("portfolio_snapshots").upsert(
           {
-            user_id: user.id,
+            user_id: userId,
             snapshot_date: now.slice(0, 10),
             source: "t212",
             invested_value: usd((p) => p.avg_price),
@@ -188,6 +203,7 @@ Deno.serve(async (req) => {
         const seen = await db
           .from("transactions")
           .select("external_id")
+          .eq("user_id", userId)
           .eq("source", "t212")
           .eq("side", "dividend");
         const ids = new Set((seen.data ?? []).map((t) => t.external_id));
@@ -209,7 +225,11 @@ Deno.serve(async (req) => {
     }
 
     // 2) Order history, newest first, until every open position is explained
-    const held = await db.from("holdings").select("symbol, quantity").eq("source", "t212");
+    const held = await db
+      .from("holdings")
+      .select("symbol, quantity")
+      .eq("user_id", userId)
+      .eq("source", "t212");
     if (held.error) throw new Error(held.error.message);
     const positions = held.data.map((h) => ({ symbol: h.symbol, quantity: Number(h.quantity) }));
     const ledger = new Map<string, { symbol: string; side: string; quantity: number }>();
@@ -217,6 +237,7 @@ Deno.serve(async (req) => {
       const { data, error } = await db
         .from("transactions")
         .select("external_id, symbol, side, quantity")
+        .eq("user_id", userId)
         .eq("source", "t212")
         .in("side", ["buy", "sell"])
         .not("external_id", "like", "opening:%")
