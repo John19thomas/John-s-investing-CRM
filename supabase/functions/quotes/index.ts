@@ -40,14 +40,14 @@ Deno.serve(async (req) => {
   }
   const sources =
     body.scope === "revolut"
-      ? ["revolut"]
+      ? ["revolut", "t212"]
       : body.scope === "india"
         ? ["kite"]
-        : ["kite", "revolut"];
+        : ["kite", "revolut", "t212"];
 
   const { data: rows, error } = await db
     .from("holdings")
-    .select("id, source, symbol, exchange, quantity, avg_price, price_at")
+    .select("id, source, symbol, exchange, quantity, avg_price, currency, price_at")
     .in("source", sources);
   if (error) return json({ error: "Couldn't read holdings", detail: error.message }, 500);
 

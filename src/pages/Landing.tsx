@@ -1,8 +1,8 @@
 import { useQuery } from "@tanstack/react-query";
 import { formatDistanceToNowStrict } from "date-fns";
-import { ArrowRight, Lock } from "lucide-react";
+import { ArrowDown, ArrowUpRight } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
-import { Link } from "react-router";
+import { Link, useLocation } from "react-router";
 import { useAuth } from "@/auth/AuthContext";
 import { BrandMark } from "@/components/app/Wordmark";
 import { CompanyLogo } from "@/components/holdings/CompanyLogo";
@@ -15,6 +15,7 @@ type Segment = {
   label: string;
   currency: string;
   count: number;
+  sources?: string[];
   returnPct: number | null;
   dayChangePct: number | null;
   pricesAt: string | null;
@@ -36,6 +37,23 @@ type PublicHolding = {
   value?: number;
   currency?: string;
 };
+type Startup = {
+  name: string;
+  website: string | null;
+  sector: string | null;
+  status: "tracking" | "invested";
+  line: string | null;
+  location: string | null;
+  founded: string | null;
+  founders: string | null;
+  round: string | null;
+  investors: string | null;
+};
+const BROKER: Record<string, string> = {
+  kite: "Zerodha Kite",
+  revolut: "Revolut",
+  t212: "Trading 212",
+};
 type Portfolio = {
   asOf: string;
   owner: boolean;
@@ -51,6 +69,7 @@ type Portfolio = {
     headline: string | null;
     date: string | null;
   }[];
+  startups?: Startup[];
   private: { total: number; tracking: number; invested: number; passed: number };
   empty?: boolean;
 };
@@ -86,7 +105,14 @@ export default function Landing() {
   const india = d?.segments.find((s) => s.key === "india");
   const global = d?.segments.find((s) => s.key === "global");
   const pricesAt = [india?.pricesAt, global?.pricesAt].filter(Boolean).sort().at(-1) ?? null;
-  const enter = session ? "/app/india" : "/login";
+  const startups = d?.startups ?? [];
+
+  // Links such as /#portfolio: scroll once the content above has its real height.
+  const { hash } = useLocation();
+  const loaded = !q.isLoading;
+  useEffect(() => {
+    if (hash && loaded) document.getElementById(hash.slice(1))?.scrollIntoView();
+  }, [hash, loaded]);
 
   return (
     <div className="relative min-h-dvh overflow-x-hidden bg-[#0a1c15] text-white">
@@ -99,18 +125,23 @@ export default function Landing() {
             </span>
           </Link>
           <nav className="label-caps ml-auto flex items-center gap-7 whitespace-nowrap sm:gap-9">
-            <a href="#portfolio" className="text-white/45 hover:text-white max-md:hidden">
+            <a href="#startups" className="text-white/70 hover:text-white">
+              Startups
+            </a>
+            <a href="#portfolio" className="text-white/70 hover:text-white">
               Portfolio
             </a>
-            <a href="#private" className="text-white/45 hover:text-white max-md:hidden">
-              Private
+            <a href="#built" className="text-white/70 hover:text-white max-md:hidden">
+              How it is built
             </a>
-            <Link
-              to={enter}
-              className="rounded-[4px] bg-white px-4 py-2.5 text-[#0a1c15] transition-colors hover:bg-[#6fcf8f]"
-            >
-              {session ? "Open dashboard" : "Sign in"}
-            </Link>
+            {session && (
+              <Link
+                to="/app/india"
+                className="rounded-[4px] bg-white px-4 py-2.5 text-[#0a1c15] transition-colors hover:bg-[#6fcf8f]"
+              >
+                Open dashboard
+              </Link>
+            )}
           </nav>
         </div>
       </header>
@@ -126,21 +157,48 @@ export default function Landing() {
               <br />
               and pipeline
             </h1>
-            <Link
-              to={enter}
+            <a
+              href="#startups"
               className="label-caps group mt-10 inline-flex items-center gap-3 rounded-[4px] bg-white px-6 py-4 text-[#0a1c15] transition-colors hover:bg-[#6fcf8f]"
             >
-              {session ? "Open dashboard" : "Sign in"}
-              <ArrowRight
-                className="size-4 transition-transform group-hover:translate-x-0.5"
+              Indian startups I track
+              <ArrowDown
+                className="size-4 transition-transform group-hover:translate-y-0.5"
                 aria-hidden
               />
-            </Link>
+            </a>
           </div>
         </section>
 
         {/* Statement with outlined holding name behind */}
         <Statement d={d} />
+
+        {/* Indian startups */}
+        <section
+          id="startups"
+          className="mx-auto max-w-[1320px] scroll-mt-10 px-5 pt-10 sm:px-10 sm:pt-16"
+        >
+          <SectionHead kicker="Private companies · India" title="Indian startups I track" />
+          {q.isLoading ? (
+            <div className="mt-12 grid gap-px sm:grid-cols-2 lg:grid-cols-3">
+              {[0, 1, 2, 3, 4, 5].map((i) => (
+                <div key={i} className="h-64 animate-pulse bg-white/[0.04]" />
+              ))}
+            </div>
+          ) : startups.length === 0 ? (
+            <p className="mt-10 text-[14px] text-white/45">Startups unavailable right now</p>
+          ) : (
+            <ul className="mt-12 grid border-t border-l border-white/10 sm:grid-cols-2 lg:grid-cols-3">
+              {startups.map((s) => (
+                <StartupCard key={s.name} s={s} />
+              ))}
+            </ul>
+          )}
+          <p className="mt-5 text-[13px] text-white/45">
+            Public information only · rounds as reported in the press · backers are selected
+            investors
+          </p>
+        </section>
 
         {/* Live readout */}
         <section className="mx-auto max-w-[1320px] px-5 pt-24 sm:px-10 sm:pt-32">
@@ -216,40 +274,31 @@ export default function Landing() {
               <HoldingList
                 key={seg}
                 title={seg === "india" ? "India equities" : "Global equities"}
-                source={seg === "india" ? "Zerodha Kite" : "Revolut"}
+                source={((seg === "india" ? india : global)?.sources ?? [])
+                  .map((x) => BROKER[x] ?? x)
+                  .join(" · ")}
                 rows={(d?.holdings ?? []).filter((h) => h.segment === seg)}
                 loading={q.isLoading}
                 owner={!!d?.owner}
-                linkable={!!session}
               />
             ))}
           </div>
         </section>
 
-        {/* Private companies */}
+        {/* How it is built */}
         <section
-          id="private"
-          className="mx-auto max-w-[1320px] scroll-mt-10 px-5 pt-24 sm:px-10 sm:pt-36"
+          id="built"
+          className="mx-auto max-w-[1320px] scroll-mt-10 px-5 py-24 sm:px-10 sm:py-36"
         >
-          <SectionHead kicker="Private companies" title="Tracking and invested" />
-          <p className="mt-4 flex items-center gap-2 text-[14px] text-white/45">
-            <Lock className="size-3.5" aria-hidden /> Names and documents visible only after sign in
-          </p>
-          <div className="mt-12 grid grid-cols-2 border-t border-white/10 sm:divide-x sm:divide-white/10">
-            {(
-              [
-                ["Tracking", d?.private.tracking],
-                ["Invested", d?.private.invested],
-              ] as const
-            ).map(([label, n], i) => (
-              <div key={label} className={cn("pt-8", i === 1 && "pl-6 sm:pl-10")}>
-                <div className="label-caps text-white/45">{label}</div>
-                <div className="tabular mt-4 text-[72px] leading-none font-extrabold tracking-[-0.04em] sm:text-[140px]">
-                  {n ?? "—"}
-                </div>
+          <SectionHead kicker="How it is built" title="Built with AI" />
+          <dl className="mt-12 grid gap-x-12 gap-y-10 md:grid-cols-3">
+            {BUILT.map(([k, v]) => (
+              <div key={k} className="border-t border-white/20 pt-5">
+                <dt className="label-caps text-[#6fcf8f]">{k}</dt>
+                <dd className="font-serif mt-4 text-[22px] leading-snug text-white/85">{v}</dd>
               </div>
             ))}
-          </div>
+          </dl>
         </section>
       </main>
 
@@ -260,7 +309,17 @@ export default function Landing() {
             {pricesAt &&
               ` · last quote ${formatDistanceToNowStrict(new Date(pricesAt), { addSuffix: true })}`}
           </span>
-          <span>Not investment advice · © John Thomas</span>
+          <span>
+            Not investment advice · © John Thomas
+            {!session && (
+              <>
+                {" · "}
+                <Link to="/login" className="hover:text-white">
+                  Owner
+                </Link>
+              </>
+            )}
+          </span>
         </div>
       </footer>
     </div>
@@ -268,6 +327,69 @@ export default function Landing() {
 }
 
 // ---- pieces ----
+
+const BUILT: [string, string][] = [
+  [
+    "Built in conversation",
+    "Designed and coded with Claude Code from the first screen to the database",
+  ],
+  [
+    "Researched by AI",
+    "Claude reads results and filings then writes the quarterly cheatsheet behind each listed company",
+  ],
+  [
+    "Live data",
+    "Read-only broker feeds and market prices refresh the weights and returns on this page",
+  ],
+];
+
+function StartupCard({ s }: { s: Startup }) {
+  const facts = [
+    ["Round", s.round],
+    ["Backers", s.investors],
+    ["Founders", s.founders],
+    ["Based in", s.location],
+  ].filter((f): f is [string, string] => !!f[1]);
+  return (
+    <li className="group relative flex flex-col border-r border-b border-white/10 p-6 transition-colors hover:bg-white/[0.03] sm:p-7">
+      <div className="flex items-center gap-4">
+        <CompanyLogo name={s.name} website={s.website} size={40} />
+        <div className="min-w-0 flex-1">
+          <h3 className="truncate text-[20px] font-bold tracking-tight">
+            {s.website ? (
+              <a
+                href={`https://${s.website}`}
+                target="_blank"
+                rel="noreferrer"
+                className="after:absolute after:inset-0"
+              >
+                {s.name}
+              </a>
+            ) : (
+              s.name
+            )}
+          </h3>
+          {s.sector && <p className="truncate text-[13px] text-[#6fcf8f]">{s.sector}</p>}
+        </div>
+        {s.website && (
+          <ArrowUpRight
+            className="size-4 shrink-0 text-white/35 transition-colors group-hover:text-white"
+            aria-hidden
+          />
+        )}
+      </div>
+      {s.line && <p className="font-serif mt-5 text-[20px] leading-snug text-white/90">{s.line}</p>}
+      <dl className="mt-auto space-y-1.5 pt-6 text-[13px]">
+        {facts.map(([k, v]) => (
+          <div key={k} className="flex gap-4">
+            <dt className="w-16 shrink-0 text-white/45">{k}</dt>
+            <dd className="text-white/80">{v}</dd>
+          </div>
+        ))}
+      </dl>
+    </li>
+  );
+}
 
 /** Original line motif: two nested rounded paths that step upward, stroked in fading green. */
 function LineArt() {
@@ -452,19 +574,17 @@ function HoldingList({
   rows,
   loading,
   owner,
-  linkable,
 }: {
   title: string;
   source: string;
   rows: PublicHolding[];
   loading: boolean;
   owner: boolean;
-  linkable: boolean;
 }) {
   const cols =
     "grid shrink-0 grid-cols-[52px_60px_52px] gap-3 text-right sm:grid-cols-[60px_64px_56px]";
   return (
-    <div>
+    <div className="min-w-0">
       <div className="flex items-end justify-between border-b border-white/20 pb-3">
         <span>
           <span className="label-caps">{title}</span>
@@ -509,16 +629,16 @@ function HoldingList({
             );
             return (
               <li key={h.symbol}>
-                {linkable ? (
-                  <Link
-                    to={`/app/holding/${encodeURIComponent(h.symbol)}`}
-                    className="flex items-center gap-4 py-3.5 transition-colors hover:bg-white/[0.03]"
-                  >
-                    {inner}
-                  </Link>
-                ) : (
-                  <div className="flex items-center gap-4 py-3.5">{inner}</div>
-                )}
+                <Link
+                  to={
+                    owner
+                      ? `/app/holding/${encodeURIComponent(h.symbol)}`
+                      : `/company/${encodeURIComponent(h.symbol)}`
+                  }
+                  className="flex items-center gap-4 py-3.5 transition-colors hover:bg-white/[0.03]"
+                >
+                  {inner}
+                </Link>
               </li>
             );
           })}

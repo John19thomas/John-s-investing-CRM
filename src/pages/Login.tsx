@@ -14,7 +14,6 @@ export default function Login() {
   const navigate = useNavigate();
   const location = useLocation();
   const from = (location.state as { from?: string } | null)?.from ?? "/app/india";
-  const [mode, setMode] = useState<"signin" | "signup">("signin");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
@@ -28,20 +27,9 @@ export default function Login() {
     setRemember(remember);
     setRememberPref(remember);
     try {
-      if (mode === "signin") {
-        const { error } = await supabase.auth.signInWithPassword({ email, password });
-        if (error) throw error;
-        navigate(from, { replace: true });
-      } else {
-        const { data, error } = await supabase.auth.signUp({
-          email,
-          password,
-          options: { emailRedirectTo: `${window.location.origin}/app/india` },
-        });
-        if (error) throw error;
-        if (data.session) navigate(from, { replace: true });
-        else toast.success("Check your inbox to confirm your email, then sign in.");
-      }
+      const { error } = await supabase.auth.signInWithPassword({ email, password });
+      if (error) throw error;
+      navigate(from, { replace: true });
     } catch (err) {
       toast.error((err as Error).message);
     } finally {
@@ -57,10 +45,10 @@ export default function Login() {
         </div>
       </header>
       <main className="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center px-5 py-16">
-        <h1 className="font-display text-[36px] leading-tight">
-          {mode === "signin" ? "Sign in" : "Create account"}
-        </h1>
-        <p className="mt-3 text-[15px] text-ink-2">This dashboard is private.</p>
+        <h1 className="font-display text-[36px] leading-tight">Sign in</h1>
+        <p className="mt-3 text-[15px] text-ink-2">
+          For the owner, to edit and sync. The site itself is open to read.
+        </p>
         <form onSubmit={submit} className="mt-8 space-y-3">
           <input
             className={field}
@@ -74,7 +62,7 @@ export default function Login() {
           <input
             className={field}
             type="password"
-            autoComplete={mode === "signin" ? "current-password" : "new-password"}
+            autoComplete="current-password"
             placeholder="Password (8+ characters)"
             minLength={8}
             value={password}
@@ -91,40 +79,31 @@ export default function Login() {
             Keep me signed in on this device
           </label>
           <PillButton type="submit" className="w-full py-3" disabled={busy}>
-            {busy ? "Please wait…" : mode === "signin" ? "Sign in" : "Create account"}
+            {busy ? "Please wait…" : "Sign in"}
           </PillButton>
         </form>
-        {mode === "signin" && (
-          <button
-            type="button"
-            disabled={busy}
-            className="mt-4 text-left text-sm text-ink-2 underline underline-offset-4 hover:text-ink"
-            onClick={async () => {
-              if (!email.trim()) {
-                toast.message("Enter your email above first, then click Forgot password.");
-                return;
-              }
-              setBusy(true);
-              const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
-                redirectTo: `${window.location.origin}/reset-password`,
-              });
-              setBusy(false);
-              if (error) toast.error(error.message);
-              else
-                toast.success("Check your inbox for a link to set a new password.", {
-                  duration: 8000,
-                });
-            }}
-          >
-            Forgot password?
-          </button>
-        )}
         <button
           type="button"
-          className="mt-5 text-left text-sm text-ink-3 hover:text-ink"
-          onClick={() => setMode((m) => (m === "signin" ? "signup" : "signin"))}
+          disabled={busy}
+          className="mt-4 text-left text-sm text-ink-2 underline underline-offset-4 hover:text-ink"
+          onClick={async () => {
+            if (!email.trim()) {
+              toast.message("Enter your email above first, then click Forgot password.");
+              return;
+            }
+            setBusy(true);
+            const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
+              redirectTo: `${window.location.origin}/reset-password`,
+            });
+            setBusy(false);
+            if (error) toast.error(error.message);
+            else
+              toast.success("Check your inbox for a link to set a new password.", {
+                duration: 8000,
+              });
+          }}
         >
-          {mode === "signin" ? "No account yet? Create one" : "Already have an account? Sign in"}
+          Forgot password?
         </button>
       </main>
     </div>

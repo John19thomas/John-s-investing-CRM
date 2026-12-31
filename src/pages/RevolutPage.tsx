@@ -1,6 +1,7 @@
 import { formatDistanceToNow } from "date-fns";
-import { Globe2, Upload } from "lucide-react";
+import { Globe2, Loader2, RefreshCw, Upload } from "lucide-react";
 import { useMemo, useState } from "react";
+import { toast } from "sonner";
 import {
   AnimatedNumber,
   Card,
@@ -22,7 +23,7 @@ import { bookXirr, bookXirrNote, statsBySymbol } from "@/components/holdings/pos
 import { PurchaseDatesDialog } from "@/components/holdings/PurchaseDatesDialog";
 import { primaryCurrency, summarize } from "@/components/holdings/summary";
 import { ImportDialog } from "@/components/revolut/ImportDialog";
-import { useHoldings, useSnapshots, useTransactions } from "@/data/hooks";
+import { useHoldings, useSnapshots, useT212Sync, useTransactions } from "@/data/hooks";
 import { invested, marketValue } from "@/data/types";
 import { money, moneyCompact, pct, signedMoney } from "@/lib/format";
 import { LoadingBlocks } from "./IndiaPage";
@@ -37,7 +38,6 @@ export default function RevolutPage() {
   const txns = useTransactions("revolut");
   const all = useMemo(() => holdings.data ?? [], [holdings.data]);
   const stats = useMemo(() => statsBySymbol(all, txns.data ?? []), [all, txns.data]);
-  const book = bookXirr(all, txns.data ?? [], stats);
   const [datesOpen, setDatesOpen] = useState(false);
   const estimated = useMemo(
     () => new Set((txns.data ?? []).filter((t) => t.estimated).map((t) => t.symbol)),
@@ -45,16 +45,43 @@ export default function RevolutPage() {
   );
   const ccy = primaryCurrency(all, "USD");
   const s = summarize(all, ccy);
+  // Totals and blended XIRR cover the main currency only, so currencies are never added together.
+  const main = all.filter((h) => h.currency === ccy);
+  const book = bookXirr(main, txns.data ?? [], stats);
   const otherCcys = [...new Set(all.map((h) => h.currency))].filter((c) => c !== ccy);
 
   // Currency mix by cost basis (at most four currencies shown, the rest folded).
   const byCcy = new Map<string, number>();
   for (const h of all) byCcy.set(h.currency, (byCcy.get(h.currency) ?? 0) + invested(h));
 
-  const importButton = (
-    <PillButton onClick={() => setOpen(true)}>
-      <Upload className="size-4" aria-hidden /> Import CSV
-    </PillButton>
+  const t212 = useT212Sync();
+  const actions = (
+    <div className="flex flex-wrap gap-2">
+      <PillButton
+        disabled={t212.isPending}
+        onClick={() =>
+          t212.mutate(undefined, {
+            onSuccess: (r) => {
+              toast.success(`Trading 212 synced · ${r.positions} holdings`);
+              if (r.warnings.length)
+                toast.warning(r.warnings[0]!, { description: r.warnings.slice(1).join(" ") });
+            },
+            onError: (e) =>
+              toast.error("Trading 212 didn't sync", { description: e.message, duration: 10000 }),
+          })
+        }
+      >
+        {t212.isPending ? (
+          <Loader2 className="size-4 animate-spin" aria-hidden />
+        ) : (
+          <RefreshCw className="size-4" aria-hidden />
+        )}
+        {t212.isPending ? "Syncing…" : "Sync Trading 212"}
+      </PillButton>
+      <PillButton variant="outline" onClick={() => setOpen(true)}>
+        <Upload className="size-4" aria-hidden /> Import Revolut CSV
+      </PillButton>
+    </div>
   );
 
   return (
@@ -66,16 +93,16 @@ export default function RevolutPage() {
           s.lastSynced ? (
             <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
               <span>
-                Held at Revolut · last imported{" "}
+                Revolut and Trading 212 · last updated{" "}
                 {formatDistanceToNow(new Date(s.lastSynced), { addSuffix: true })}
               </span>
               <LiveBadge scope="revolut" holdings={all} />
             </div>
           ) : (
-            "US and European stocks held at Revolut, refreshed whenever you upload a new statement."
+            "US and European stocks held at Revolut and Trading 212."
           )
         }
-        actions={importButton}
+        actions={actions}
       />
 
       {holdings.isLoading ? (
@@ -84,9 +111,9 @@ export default function RevolutPage() {
         <Card>
           <EmptyState
             icon={<Globe2 className="size-5" />}
-            title="Import your Revolut holdings"
-            body="Export your stocks account statement from the Revolut app as CSV and drop it in. You'll see a preview before anything is saved."
-            action={importButton}
+            title="Connect your global holdings"
+            body="Sync Trading 212, or export your stocks account statement from the Revolut app as CSV and drop it in."
+            action={actions}
           />
         </Card>
       ) : (
@@ -182,7 +209,7 @@ export default function RevolutPage() {
 
           <div className="grid gap-6 lg:grid-cols-3">
             <Card className="lg:col-span-2">
-              <CardHeader title="Portfolio value" sub="Recorded each time you import" />
+              <CardHeader title="Portfolio value" sub="Recorded each time you sync or import" />
               {snapshots.isLoading ? (
                 <Skeleton className="m-6 h-[260px]" />
               ) : (
@@ -192,7 +219,7 @@ export default function RevolutPage() {
             <Card>
               <CardHeader title="Allocation" sub="Share of portfolio" />
               <WeightBars
-                rows={all.map((h) => ({
+                rows={main.map((h) => ({
                   key: h.id,
                   label: h.symbol,
                   sub: h.name ?? undefined,

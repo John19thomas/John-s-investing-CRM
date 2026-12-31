@@ -32,8 +32,50 @@ const BUCKET = "private-docs";
 
 const SOURCES: Record<"india" | "revolut", HoldingSource[]> = {
   india: ["kite"],
-  revolut: ["revolut"],
+  revolut: ["revolut", "t212"],
 };
+
+/** The same company held at two brokers becomes one line, at the blended entry price. */
+export function mergeLots(holdings: Holding[]): Holding[] {
+  const out = new Map<string, Holding>();
+  for (const h of holdings) {
+    const key = `${h.symbol}|${h.currency}`;
+    const prev = out.get(key);
+    if (!prev) {
+      out.set(key, h);
+      continue;
+    }
+    const quantity = prev.quantity + h.quantity;
+    out.set(key, {
+      ...prev,
+      quantity,
+      avgPrice: quantity
+        ? (prev.quantity * prev.avgPrice + h.quantity * h.avgPrice) / quantity
+        : prev.avgPrice,
+      lastPrice: prev.lastPrice ?? h.lastPrice,
+      dayChangePct: prev.dayChangePct ?? h.dayChangePct,
+      snapshotAt: prev.snapshotAt > h.snapshotAt ? prev.snapshotAt : h.snapshotAt,
+    });
+  }
+  return [...out.values()];
+}
+
+/** One total per day. A source with no point that day counts at its last known value. */
+export function mergeSnapshots(rows: Snapshot[], scope: string): Snapshot[] {
+  const latest = new Map<string, Snapshot>();
+  const out = new Map<string, Snapshot>();
+  for (const s of [...rows].sort((a, b) => a.date.localeCompare(b.date))) {
+    latest.set(s.source, s);
+    const all = [...latest.values()].filter((x) => x.currency === s.currency);
+    out.set(s.date, {
+      ...s,
+      source: scope,
+      invested: all.reduce((a, x) => a + x.invested, 0),
+      current: all.reduce((a, x) => a + x.current, 0),
+    });
+  }
+  return [...out.values()];
+}
 
 function toHolding(r: HoldingRow): Holding {
   return {
@@ -214,7 +256,7 @@ function toCheatsheet(x: unknown): Cheatsheet | null {
   };
 }
 
-const toPeriod = (r: FinancialRow): FinancialPeriod => ({
+export const toPeriod = (r: FinancialRow): FinancialPeriod => ({
   label: r.period_label,
   periodEnd: r.period_end,
   type: r.period_type as FinancialPeriod["type"],
@@ -251,7 +293,7 @@ export const liveRepo: Repo = {
     const rows = check(
       await supabase.from("holdings").select("*").in("source", SOURCES[scope]).order("symbol"),
     );
-    return rows.map(toHolding);
+    return mergeLots(rows.map(toHolding));
   },
 
   async snapshots(scope) {
@@ -262,16 +304,7 @@ export const liveRepo: Repo = {
         .in("source", SOURCES[scope])
         .order("snapshot_date"),
     );
-    // Merge sources (Kite equity + Kite MF) into one series per day.
-    const byDate = new Map<string, Snapshot>();
-    for (const s of rows.map(toSnapshot)) {
-      const prev = byDate.get(s.date);
-      if (prev) {
-        prev.invested += s.invested;
-        prev.current += s.current;
-      } else byDate.set(s.date, { ...s, source: scope });
-    }
-    return [...byDate.values()];
+    return mergeSnapshots(rows.map(toSnapshot), scope);
   },
 
   async syncKite(requestToken) {
@@ -285,6 +318,17 @@ export const liveRepo: Repo = {
       equityCount: Number(data["equity_count"] ?? 0),
       mfCount: Number(data["mf_count"] ?? 0),
       syncedAt: String(data["synced_at"] ?? new Date().toISOString()),
+    };
+  },
+
+  async syncT212(cursor) {
+    const { data } = await invoke<Record<string, unknown>>("t212-sync", cursor ? { cursor } : {});
+    return {
+      positions: Number(data["positions"] ?? 0),
+      tradesSaved: Number(data["trades_saved"] ?? 0),
+      nextCursor: (data["next_cursor"] as string | null) ?? null,
+      retryAfter: Number(data["retry_after"] ?? 60),
+      warnings: (data["warnings"] as string[] | undefined) ?? [],
     };
   },
 

@@ -1,12 +1,22 @@
 // public-portfolio: the data behind the public landing page.
 // GET or POST, no sign-in needed. Visitors get percentages only (weights, day moves, returns),
-// company names and logos, and counts for the private tracker. When the caller is signed in as
-// the owner, amounts are included too. Private-company names and deal details are never returned.
+// company names and logos, and counts for the private tracker. With ?symbol=XYZ it returns one held
+// listed company: the same percentages plus its published research and financials. When the caller is signed in as
+// the owner, amounts are included too. A private company is listed only when it has a public_profile,
+// and only that text is returned: never the thesis, risks, notes, metrics, valuation or documents.
 // Prices older than 5 minutes are refreshed first (Yahoo / Finnhub, see _shared/quotes.ts).
-// Secrets: OWNER_USER_ID (optional; defaults to the only user with holdings), FINNHUB_API_KEY (optional).
+// Secrets: FINNHUB_API_KEY (optional).
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
-import { pool, priceUpdate, quoteFor, usdInr, type QuoteRow } from "../_shared/quotes.ts";
+import { ownerId } from "../_shared/owner.ts";
+import {
+  pool,
+  priceUpdate,
+  quoteFor,
+  toUsdRates,
+  usdInr,
+  type QuoteRow,
+} from "../_shared/quotes.ts";
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -42,11 +52,7 @@ Deno.serve(async (req) => {
     { auth: { persistSession: false } },
   );
 
-  let owner = Deno.env.get("OWNER_USER_ID") ?? null;
-  if (!owner) {
-    const { data } = await admin.from("holdings").select("user_id").limit(1).maybeSingle();
-    owner = data?.user_id ?? null;
-  }
+  const owner = await ownerId(admin);
   if (!owner) return json({ empty: true });
 
   // Is the caller the owner? Then amounts are included.
@@ -67,7 +73,7 @@ Deno.serve(async (req) => {
         "id, user_id, source, symbol, exchange, name, currency, quantity, avg_price, last_price, close_price, day_change_pct, price_at",
       )
       .eq("user_id", owner)
-      .in("source", ["kite", "revolut"]);
+      .in("source", ["kite", "revolut", "t212"]);
     if (error) throw new Error(error.message);
     return (data ?? []) as Row[];
   };
@@ -82,8 +88,9 @@ Deno.serve(async (req) => {
   // Refresh stale prices (bounded so the page stays fast).
   const now = Date.now();
   const stale = rows.filter((r) => !r.price_at || now - new Date(r.price_at).getTime() > STALE_MS);
-  const [fx] = await Promise.all([
+  const [fx, usdRates] = await Promise.all([
     usdInr(),
+    toUsdRates(rows.map((r) => r.currency).filter((c) => c !== "INR")),
     stale.length
       ? Promise.race([
           pool(stale, 8, async (r) => {
@@ -105,22 +112,55 @@ Deno.serve(async (req) => {
     .eq("user_id", owner);
   const prof = new Map((profiles ?? []).map((p) => [p.symbol, p]));
 
-  // Per-holding figures in their own currency; INR equivalents for combining.
-  const toInr = (ccy: string, v: number) => (ccy === "INR" ? v : fx ? v * fx : null);
-  const items = rows.map((r) => {
+  // One company, for the public company page.
+  const wanted = new URL(req.url).searchParams.get("symbol");
+  if (wanted && !rows.some((r) => r.symbol === wanted)) return json({ error: "Not found" }, 404);
+
+  // The same company held at two brokers is one line.
+  const lots = new Map<string, Row & { sources: string[] }>();
+  for (const r of rows) {
+    const seg = r.source === "kite" ? "india" : "global";
+    const key = `${seg}:${r.symbol}:${r.currency}`;
+    const prev = lots.get(key);
+    if (!prev) {
+      lots.set(key, { ...r, sources: [r.source] });
+      continue;
+    }
+    const q = Number(prev.quantity) + Number(r.quantity);
+    const cost =
+      Number(prev.quantity) * Number(prev.avg_price ?? 0) +
+      Number(r.quantity) * Number(r.avg_price ?? 0);
+    lots.set(key, {
+      ...prev,
+      quantity: q,
+      avg_price: q ? cost / q : 0,
+      last_price: prev.last_price ?? r.last_price,
+      close_price: prev.close_price ?? r.close_price,
+      day_change_pct: prev.day_change_pct ?? r.day_change_pct,
+      sources: [...prev.sources, r.source],
+    });
+  }
+
+  // India in INR, global in USD; INR equivalents for combining the two.
+  const toBook = (r: Row, v: number) =>
+    r.source === "kite" ? v : v * (usdRates.get(r.currency) ?? (r.currency === "USD" ? 1 : NaN));
+  const toInr = (r: Row, v: number) =>
+    r.source === "kite" ? v : fx && Number.isFinite(v) ? v * fx : null;
+  const priceable = [...lots.values()].filter((r) => Number.isFinite(toBook(r, 1)));
+  const items = priceable.map((r) => {
     const qty = Number(r.quantity);
-    const cost = qty * Number(r.avg_price ?? 0);
+    const cost = toBook(r, qty * Number(r.avg_price ?? 0));
     const last = num(r.last_price);
-    const value = last != null ? qty * last : cost;
+    const value = last != null ? toBook(r, qty * last) : cost;
     const prevClose = num(r.close_price);
-    const prevValue = prevClose ? qty * prevClose : null;
+    const prevValue = prevClose ? toBook(r, qty * prevClose) : null;
     return {
       r,
       segment: r.source === "kite" ? "india" : "global",
       cost,
       value,
       prevValue,
-      valueInr: toInr(r.currency, value),
+      valueInr: toInr(r, value),
     };
   });
 
@@ -141,6 +181,7 @@ Deno.serve(async (req) => {
       label: key === "india" ? "India equities" : "Global equities",
       currency: key === "india" ? "INR" : "USD",
       count: xs.length,
+      sources: [...new Set(xs.flatMap((x) => x.r.sources))],
       returnPct: cost ? (value / cost - 1) * 100 : null,
       dayChangePct: prev ? (cur / prev - 1) * 100 : null,
       pricesAt: latest ?? null,
@@ -172,10 +213,40 @@ Deno.serve(async (req) => {
         segmentWeightPct: segTotals[x.segment] ? (x.value / segTotals[x.segment]!) * 100 : null,
         dayChangePct: num(x.r.day_change_pct),
         returnPct: x.cost ? (x.value / x.cost - 1) * 100 : null,
-        ...(isOwner ? { value: x.value, currency: x.r.currency } : {}),
+        ...(isOwner ? { value: x.value, currency: x.segment === "india" ? "INR" : "USD" } : {}),
       };
     })
     .sort((a, b) => (b.segmentWeightPct ?? 0) - (a.segmentWeightPct ?? 0));
+
+  if (wanted) {
+    // Only published, public-company research. Memos and working notes are left out.
+    const [profile, financials] = await Promise.all([
+      admin
+        .from("company_profiles")
+        .select(
+          "symbol, name, website, one_liner, description, sector, country, is_fund, reporting_currency, investor_presentation_title, investor_presentation_url, investor_presentation_date, ir_url, market_cap_millions, net_debt_millions, shares_outstanding_millions, valuation_as_of, sources, cheatsheet, arr_millions, arr_label, arr_as_of, next_earnings_date, research_status, researched_at",
+        )
+        .eq("user_id", owner)
+        .eq("symbol", wanted)
+        .maybeSingle(),
+      admin
+        .from("financials")
+        .select(
+          "period_label, period_end, period_type, currency, revenue, revenue_yoy_pct, gross_profit, gross_margin_pct, ebitda, ebitda_margin_pct, cfo, capex, free_cash_flow, net_income, source_url",
+        )
+        .eq("user_id", owner)
+        .eq("symbol", wanted)
+        .order("period_end"),
+    ]);
+    const row = priceable.find((r) => r.symbol === wanted);
+    return json({
+      holding: holdings.find((h) => h.symbol === wanted) ?? null,
+      price: row ? { last: num(row.last_price), currency: row.currency, at: row.price_at } : null,
+      exchange: row?.exchange ?? null,
+      profile: profile.data,
+      financials: financials.data ?? [],
+    });
+  }
 
   const updates = (profiles ?? [])
     .filter((p) => p.cheatsheet && typeof p.cheatsheet === "object")
@@ -196,9 +267,30 @@ Deno.serve(async (req) => {
 
   const { data: priv } = await admin
     .from("private_companies")
-    .select("status")
+    .select("name, website, sector, region, status, public_profile")
     .eq("user_id", owner);
   const count = (s: string) => (priv ?? []).filter((c) => c.status === s).length;
+
+  const text = (x: unknown) => (typeof x === "string" && x.trim() ? x : null);
+  const startups = (priv ?? [])
+    .filter((c) => c.region === "india" && c.public_profile)
+    .map((c) => ({ c, p: c.public_profile as Record<string, unknown> }))
+    .sort((a, b) => Number(a.p.order ?? 99) - Number(b.p.order ?? 99))
+    .map(({ c, p }) => ({
+      name: c.name,
+      website:
+        text(c.website)
+          ?.replace(/^https?:\/\/(www\.)?/, "")
+          .replace(/\/$/, "") ?? null,
+      sector: c.sector,
+      status: c.status === "invested" ? "invested" : "tracking",
+      line: text(p.line),
+      location: text(p.location),
+      founded: text(p.founded),
+      founders: text(p.founders),
+      round: text(p.round),
+      investors: text(p.investors),
+    }));
 
   return json({
     asOf: new Date().toISOString(),
@@ -212,6 +304,7 @@ Deno.serve(async (req) => {
     segments: [segIndia, segGlobal],
     holdings,
     updates,
+    startups,
     private: {
       total: (priv ?? []).length,
       tracking: count("watching"),

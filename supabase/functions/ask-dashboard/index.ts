@@ -5,6 +5,7 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 import Anthropic from "npm:@anthropic-ai/sdk@1.3.0";
+import { ownerId } from "../_shared/owner.ts";
 import { portfolioXirr, positionStats, type Trade } from "../_shared/performance.ts";
 
 const cors = {
@@ -48,6 +49,12 @@ Deno.serve(async (req) => {
     data: { user },
   } = await db.auth.getUser();
   if (!user) return json({ error: "Not signed in" }, 401);
+  const admin = createClient(
+    Deno.env.get("SUPABASE_URL")!,
+    Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
+    { auth: { persistSession: false } },
+  );
+  if ((await ownerId(admin)) !== user.id) return json({ error: "Not allowed" }, 403);
 
   let body: { message?: string; conversation_id?: string } = {};
   try {
@@ -156,7 +163,12 @@ Deno.serve(async (req) => {
     const qty = Number(h.quantity);
     const price = h.last_price == null ? null : Number(h.last_price);
     const st = positionStats(tradesOf.get(k) ?? [], qty, price, today);
-    const book = h.source === "revolut" ? "global" : "india";
+    const book =
+      h.source === "revolut" || h.source === "t212"
+        ? h.currency === "USD"
+          ? "global"
+          : `global_${h.currency}`
+        : "india";
     const b = (books[book] ??= { trades: [], value: 0, covered: 0, total: 0, totalValue: 0 });
     const value = price != null ? qty * price : 0;
     b.total++;
@@ -229,7 +241,7 @@ Deno.serve(async (req) => {
       note: "Index price change over the last 12 months, excluding dividends. Compare with care: portfolio XIRR is money-weighted and covers each holding's own holding period, not exactly the last 12 months.",
     },
     xirr: {
-      note: "Annualised return from actual cash flows. India is in INR, global in USD; they are not combined. Blended figures cover only holdings with complete purchase history.",
+      note: "Annualised return from actual cash flows. India is in INR, global in USD (other currencies are listed as their own book); they are not combined. Blended figures cover only holdings with complete purchase history.",
       blended_by_book: xirrByBook,
       by_holding: xirrByHolding,
     },

@@ -18,18 +18,31 @@ export type QuoteRow = {
   exchange: string | null;
   quantity: number;
   avg_price: number | null;
+  currency?: string | null;
 };
 
-/** Yahoo ticker for a holding: BRK.B -> BRK-B; NSE -> .NS; BSE -> .BO. */
+/** Yahoo suffixes for exchanges outside the US and India. */
+const YAHOO_SUFFIX: Record<string, string> = {
+  LSE: ".L",
+  XETRA: ".DE",
+  PARIS: ".PA",
+  AMSTERDAM: ".AS",
+  MILAN: ".MI",
+  MADRID: ".MC",
+  SIX: ".SW",
+};
+
+/** Yahoo ticker for a holding: BRK.B -> BRK-B; NSE -> .NS; BSE -> .BO; LSE -> .L. */
 export function yahooTicker(row: Pick<QuoteRow, "source" | "symbol" | "exchange">): string {
   const s = row.symbol.trim().toUpperCase();
   if (row.source === "kite") return `${s}.${row.exchange === "BSE" ? "BO" : "NS"}`;
-  return s.replace(/\./g, "-");
+  return s.replace(/\./g, "-") + (YAHOO_SUFFIX[row.exchange ?? ""] ?? "");
 }
 
 const UA = "Mozilla/5.0 (compatible; investing-dashboard/1.0)";
 
-async function yahoo(ticker: string): Promise<Quote | null> {
+/** With `currency`, a quote in any other currency is rejected (it would be a different listing). */
+async function yahoo(ticker: string, currency?: string | null): Promise<Quote | null> {
   for (const host of ["query1", "query2"]) {
     try {
       const r = await fetch(
@@ -39,7 +52,11 @@ async function yahoo(ticker: string): Promise<Quote | null> {
       if (!r.ok) continue;
       const j = await r.json();
       const m = j?.chart?.result?.[0]?.meta;
-      const price = Number(m?.regularMarketPrice);
+      const pence = m?.currency === "GBp";
+      const quoted = pence ? "GBP" : m?.currency;
+      if (currency && quoted && quoted !== currency) return null;
+      const factor = pence ? 0.01 : 1;
+      const price = Number(m?.regularMarketPrice) * factor;
       if (!Number.isFinite(price) || price <= 0) continue;
       // Previous session's close: the second-to-last daily close in the 5-day window.
       const closes: (number | null)[] = j?.chart?.result?.[0]?.indicators?.quote?.[0]?.close ?? [];
@@ -50,7 +67,7 @@ async function yahoo(ticker: string): Promise<Quote | null> {
       const t = Number(m?.regularMarketTime);
       return {
         price,
-        prevClose: prev && Number.isFinite(prev) ? prev : null,
+        prevClose: prev && Number.isFinite(prev) ? prev * factor : null,
         at:
           Number.isFinite(t) && t > 0 ? new Date(t * 1000).toISOString() : new Date().toISOString(),
         source: "yahoo",
@@ -84,20 +101,38 @@ async function finnhub(symbol: string, key: string): Promise<Quote | null> {
 }
 
 export async function quoteFor(
-  row: Pick<QuoteRow, "source" | "symbol" | "exchange">,
+  row: Pick<QuoteRow, "source" | "symbol" | "exchange" | "currency">,
   finnhubKey?: string | null,
 ): Promise<Quote | null> {
-  if (row.source === "revolut" && finnhubKey) {
+  const us = row.source === "revolut" || (row.source === "t212" && row.exchange === "US");
+  if (us && finnhubKey) {
     const q = await finnhub(row.symbol.toUpperCase(), finnhubKey);
     if (q) return q;
   }
-  return yahoo(yahooTicker(row));
+  // Listings we can't map keep the broker's own price.
+  if (row.source === "t212" && row.exchange !== "US" && !YAHOO_SUFFIX[row.exchange ?? ""])
+    return null;
+  return yahoo(yahooTicker(row), row.currency);
 }
 
 /** USD -> INR, for combining the two books. */
 export async function usdInr(): Promise<number | null> {
   const q = await yahoo("INR=X");
   return q?.price ?? null;
+}
+
+/** Currency -> USD rates. Currencies without a quote are left out. */
+export async function toUsdRates(currencies: string[]): Promise<Map<string, number>> {
+  const out = new Map<string, number>([["USD", 1]]);
+  await Promise.all(
+    [...new Set(currencies)]
+      .filter((c) => c !== "USD")
+      .map(async (c) => {
+        const q = await yahoo(`${c}USD=X`);
+        if (q) out.set(c, q.price);
+      }),
+  );
+  return out;
 }
 
 /** Run fn over items with at most `limit` in flight. */

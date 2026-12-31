@@ -2,7 +2,7 @@ import type { RevolutParseResult } from "@shared/revolut";
 
 export type { RevolutParseResult, RevolutPosition } from "@shared/revolut";
 
-export type HoldingSource = "kite" | "kite_mf" | "revolut" | "manual";
+export type HoldingSource = "kite" | "kite_mf" | "revolut" | "t212" | "manual";
 export type PortfolioScope = "india" | "revolut";
 export type Region = "global" | "india";
 /** "watching" is shown as Tracking. */
@@ -96,6 +96,15 @@ export const canSummarize = (mime: string | null | undefined, name = "") =>
 export type KiteSyncResult =
   | { status: "ok"; equityCount: number; mfCount: number; syncedAt: string }
   | { status: "needs_login"; loginUrl: string };
+
+/** One round of a Trading 212 sync. Older trades arrive in further rounds (nextCursor). */
+export type T212SyncResult = {
+  positions: number;
+  tradesSaved: number;
+  nextCursor: string | null;
+  retryAfter: number;
+  warnings: string[];
+};
 
 export type JobStatus = "idle" | "running" | "done" | "error";
 
@@ -192,6 +201,7 @@ export interface Repo {
   holdings(scope: PortfolioScope): Promise<Holding[]>;
   snapshots(scope: PortfolioScope): Promise<Snapshot[]>;
   syncKite(requestToken?: string): Promise<KiteSyncResult>;
+  syncT212(cursor?: string): Promise<T212SyncResult>;
   previewRevolut(csv: string): Promise<RevolutParseResult>;
   commitRevolut(csv: string): Promise<{ saved: number }>;
   companies(region: Region): Promise<Company[]>;

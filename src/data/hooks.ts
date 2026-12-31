@@ -159,6 +159,38 @@ export function useKiteSync() {
   });
 }
 
+/**
+ * Sync Trading 212. Trading 212 limits how fast order history can be read, so a long history is
+ * fetched in several rounds while the page stays open; holdings show after the first round.
+ */
+export function useT212Sync() {
+  const { repo } = useRepo();
+  const qc = useQueryClient();
+  const refresh = () => {
+    for (const k of ["holdings", "transactions", "snapshots"])
+      qc.invalidateQueries({ queryKey: [repo.mode, k, "revolut"] });
+    qc.invalidateQueries({ queryKey: [repo.mode, "quotes", "revolut"] });
+  };
+  return useMutation({
+    mutationFn: async () => {
+      const first = await repo.syncT212();
+      refresh();
+      let trades = first.tradesSaved;
+      const warnings = [...first.warnings];
+      let next = first;
+      for (let i = 0; next.nextCursor && i < 40; i++) {
+        await new Promise((r) => setTimeout(r, next.retryAfter * 1000));
+        next = await repo.syncT212(next.nextCursor);
+        trades += next.tradesSaved;
+        warnings.push(...next.warnings);
+        refresh();
+      }
+      return { positions: first.positions, trades, warnings };
+    },
+    onSettled: refresh,
+  });
+}
+
 export function useRevolutImport() {
   const { repo } = useRepo();
   const qc = useQueryClient();

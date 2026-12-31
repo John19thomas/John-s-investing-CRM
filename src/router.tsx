@@ -12,6 +12,7 @@ const RevolutPage = lazy(() => import("@/pages/RevolutPage"));
 const PrivatePage = lazy(() => import("@/pages/PrivatePage"));
 const HoldingPage = lazy(() => import("@/pages/HoldingPage"));
 const KiteCallback = lazy(() => import("@/pages/KiteCallback"));
+const PublicCompanyPage = lazy(() => import("@/pages/PublicCompanyPage"));
 const Login = lazy(() => import("@/pages/Login"));
 const ResetPassword = lazy(() => import("@/pages/ResetPassword"));
 
@@ -36,6 +37,7 @@ const sections = [
 
 export const router = createBrowserRouter([
   { path: "/", element: <Landing /> },
+  { path: "/company/:symbol", element: page(<PublicCompanyPage />) },
   { path: "/login", element: page(<Login />) },
   { path: "/reset-password", element: page(<ResetPassword />) },
   {
