@@ -5,7 +5,9 @@
   `supabase/functions/`; shared pure-TS code in `supabase/functions/_shared/` is also imported by the
   front end via the `@shared/*` alias. Schema changes go in `supabase/migrations/`.
 - Data access goes through the `Repo` interface (`src/data/types.ts`): `liveRepo` (Supabase) for
-  `/app/*`, `demoRepo` (in-memory, fictional private companies) for the public `/demo/*`.
+  `/app/*`. The open website (`/`, `/company/:symbol`) reads only the `public-portfolio` function.
+- Privacy: visitors get percentages, never amounts. A private company is public only through
+  `private_companies.public_profile`; never publish its thesis, notes, valuation or documents.
 - Read-only by design: never add code that places or modifies broker orders.
 - Before pushing: `bun run typecheck && bun run lint && bun run test && bun run build`.
 - Do not rewrite published git history (no force pushes or amending pushed commits).
