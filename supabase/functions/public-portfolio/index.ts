@@ -287,7 +287,7 @@ Deno.serve(async (req) => {
   };
   const startups = (priv ?? [])
     .map((c) => ({ c, p: c.public_profile as Record<string, unknown> }))
-    .filter(({ p }) => ["india", "europe", "global"].includes(String(p.region)))
+    .filter(({ p }) => ["india", "europe"].includes(String(p.region)))
     .sort((a, b) => Number(a.p.order ?? 99) - Number(b.p.order ?? 99))
     .map(({ c, p }) => ({
       name: c.name,

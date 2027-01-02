@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/lib/supabase";
 
-export type Region = "india" | "europe" | "global";
+export type Region = "india" | "europe";
 export type Book = "india" | "global";
 
 export type Segment = {

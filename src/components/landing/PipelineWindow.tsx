@@ -18,7 +18,6 @@ import { sectorTag, STAGES, type Portfolio, type Region, type Startup } from "./
 const REGIONS: { key: Region; label: string; flag: string }[] = [
   { key: "india", label: "India", flag: "🇮🇳" },
   { key: "europe", label: "Europe", flag: "🇪🇺" },
-  { key: "global", label: "Global", flag: "🌍" },
 ];
 
 /** CRM-style window: sidebar, board or table of startups, and a record preview. */
