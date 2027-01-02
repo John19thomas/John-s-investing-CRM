@@ -31,7 +31,7 @@ export function PageHeader({
 
 export function Card({ className, children }: { className?: string; children: ReactNode }) {
   return (
-    <section className={cn("min-w-0 rounded-[6px] border border-line bg-surface", className)}>
+    <section className={cn("min-w-0 rounded-[14px] border border-line bg-surface", className)}>
       {children}
     </section>
   );
@@ -49,7 +49,7 @@ export function CardHeader({
   return (
     <div className="flex items-start justify-between gap-4 px-5 pt-5 sm:px-6">
       <div>
-        <h2 className="label-caps text-ink-2">{title}</h2>
+        <h2 className="font-serif text-[22px] leading-tight">{title}</h2>
         {sub && <p className="mt-0.5 text-[13px] text-ink-3">{sub}</p>}
       </div>
       {right}
@@ -109,7 +109,7 @@ export function StatTile({
       <span className="label-caps text-[11px] text-ink-3">{label}</span>
       <span
         className={cn(
-          "mt-2 font-extrabold tracking-[-0.04em] break-words",
+          "mt-2 font-medium tracking-[-0.03em] break-words",
           hero
             ? "text-[40px] leading-none sm:text-[56px]"
             : "text-[22px] leading-tight sm:text-[32px]",
@@ -160,9 +160,9 @@ export function PillButton({
       type="button"
       {...props}
       className={cn(
-        "label-caps inline-flex items-center justify-center gap-2 rounded-[4px] px-5 py-3 transition-all disabled:pointer-events-none disabled:opacity-50",
+        "inline-flex items-center justify-center gap-2 rounded-full px-5 py-2.5 text-[14px] font-medium transition-all disabled:pointer-events-none disabled:opacity-50",
         variant === "solid"
-          ? "bg-ink text-paper hover:bg-brand"
+          ? "bg-ink text-paper hover:bg-ink/90"
           : "border border-ink/25 bg-transparent text-ink hover:border-ink/60",
         className,
       )}
@@ -184,7 +184,10 @@ export function SegmentedControl<T extends string>({
   className?: string;
 }) {
   return (
-    <div className={cn("inline-flex gap-4", className)} role="tablist">
+    <div
+      className={cn("inline-flex gap-1 rounded-full border border-line p-1", className)}
+      role="tablist"
+    >
       {options.map((o) => (
         <button
           key={o.value}
@@ -193,10 +196,8 @@ export function SegmentedControl<T extends string>({
           aria-selected={value === o.value}
           onClick={() => onChange(o.value)}
           className={cn(
-            "border-b-2 py-1 text-[13px] transition-colors",
-            value === o.value
-              ? "border-brand font-medium text-ink"
-              : "border-transparent text-ink-3 hover:text-ink",
+            "rounded-full px-3.5 py-1 text-[13px] transition-colors",
+            value === o.value ? "bg-ink font-medium text-paper" : "text-ink-2 hover:text-ink",
           )}
         >
           {o.label}

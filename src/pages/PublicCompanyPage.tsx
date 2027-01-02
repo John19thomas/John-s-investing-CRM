@@ -67,10 +67,10 @@ export default function PublicCompanyPage() {
 
   return (
     <PublicShell>
-      <header className="mx-auto flex h-20 max-w-[1320px] items-center px-5 sm:px-10">
+      <header className="flex h-[72px] items-center border-b border-line px-4 sm:px-7">
         <Wordmark to="/" />
       </header>
-      <main className="mx-auto max-w-[1320px] space-y-10 px-5 pt-6 pb-20 sm:px-10">
+      <main className="mx-auto max-w-[1240px] space-y-10 px-4 pt-8 pb-20 sm:px-7">
         <Link
           to="/#portfolio"
           className="inline-flex items-center gap-1.5 text-[14px] text-ink-3 hover:text-ink"

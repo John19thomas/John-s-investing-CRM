@@ -11,9 +11,9 @@ const tone = (x: number | null | undefined) =>
 export function PortfolioWindow({ data, loading }: { data: Portfolio | null; loading: boolean }) {
   const a = data?.allocation;
   return (
-    <div className="overflow-hidden rounded-[14px] border border-line bg-white text-[13px] shadow-[0_1px_2px_rgba(16,24,40,0.05),0_24px_60px_-20px_rgba(16,24,40,0.22)]">
+    <div className="overflow-hidden rounded-[14px] border border-line text-[13px]">
       {a && (
-        <div className="border-b border-line bg-[#fbfbfb] px-4 py-4 sm:px-6">
+        <div className="border-b border-line px-4 py-4 sm:px-6">
           <div className="flex justify-between font-medium">
             <span>
               India <span className="tabular text-ink-3">{pct(a.india, 0, false)}</span>
@@ -28,7 +28,7 @@ export function PortfolioWindow({ data, loading }: { data: Portfolio | null; loa
             </span>
           </div>
           <div className="mt-2.5 flex h-2 gap-[2px] overflow-hidden rounded-full">
-            <div className="bg-brand" style={{ width: `${a.india}%` }} />
+            <div className="bg-series-1" style={{ width: `${a.india}%` }} />
             <div className="flex-1 bg-series-2" />
           </div>
         </div>
@@ -73,7 +73,7 @@ function BookColumn({
     <section className="min-w-0" aria-label={`${book} equities`}>
       <header className="flex items-end justify-between gap-4 px-4 pt-5 pb-5 sm:px-6">
         <div>
-          <h3 className="text-[20px] font-semibold tracking-[-0.02em]">
+          <h3 className="font-serif text-[28px] leading-tight">
             {book === "india" ? "India" : "Global"}
           </h3>
           <p className="mt-0.5 text-ink-3">
@@ -95,15 +95,13 @@ function BookColumn({
             ).map(([k, v]) => (
               <div key={k}>
                 <dt className="text-[12px] text-ink-3">{k}</dt>
-                <dd className={cn("tabular text-[20px] font-semibold tracking-[-0.02em]", tone(v))}>
-                  {pct(v, 1)}
-                </dd>
+                <dd className={cn("font-serif text-[26px] leading-tight", tone(v))}>{pct(v, 1)}</dd>
               </div>
             ))}
           </dl>
         )}
       </header>
-      <div className="flex items-center justify-between border-y border-line bg-[#fbfbfb] px-4 py-2 font-medium text-ink-3 sm:px-6">
+      <div className="flex items-center justify-between border-y border-line px-4 py-2 font-medium text-ink-3 sm:px-6">
         Company
         <span className={COLS}>
           <span>Weight</span>
@@ -125,7 +123,7 @@ function BookColumn({
             <li key={h.symbol}>
               <Link
                 to={`/company/${encodeURIComponent(h.symbol)}`}
-                className="flex items-center gap-3 px-4 py-2.5 hover:bg-[#fafafa] sm:px-6"
+                className="flex items-center gap-3 px-4 py-2.5 hover:bg-ink/[0.04] sm:px-6"
               >
                 <CompanyLogo
                   name={h.name}
@@ -143,11 +141,11 @@ function BookColumn({
                 </span>
                 <span className={COLS}>
                   <span className="flex items-center justify-end gap-2">
-                    <span className="h-1 w-8 overflow-hidden rounded-full bg-paper-2 max-sm:hidden">
+                    <span className="h-1 w-8 overflow-hidden rounded-full bg-ink/10 max-sm:hidden">
                       <span
                         className={cn(
                           "block h-full rounded-full",
-                          book === "india" ? "bg-brand" : "bg-series-2",
+                          book === "india" ? "bg-series-1" : "bg-series-2",
                         )}
                         style={{ width: `${((h.segmentWeightPct ?? 0) / top) * 100}%` }}
                       />
@@ -168,7 +166,7 @@ function BookColumn({
       )}
       {updates.length > 0 && (
         <div className="border-t border-line px-4 pt-6 pb-6 sm:px-6">
-          <h4 className="text-[14px] font-semibold">Latest results across both books</h4>
+          <h4 className="font-serif text-[22px] leading-tight">Latest results across both books</h4>
           <ul className="mt-4 space-y-5">
             {updates.map((u) => (
               <li key={u.symbol}>

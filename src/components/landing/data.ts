@@ -86,10 +86,10 @@ export const BROKER: Record<string, string> = { kite: "Zerodha Kite", t212: "Tra
 
 /** Board columns, by last announced round. */
 export const STAGES = [
-  { key: "Early", label: "Seed and earlier", dot: "#8b8fa3", tint: "#f3f4f6" },
-  { key: "Series A", label: "Series A", dot: "#3b82f6", tint: "#eef5ff" },
-  { key: "Series B", label: "Series B", dot: "#d98a04", tint: "#fff7e6" },
-  { key: "Series C", label: "Series C and later", dot: "#1f9d61", tint: "#eaf8f0" },
+  { key: "Early", label: "Seed and earlier" },
+  { key: "Series A", label: "Series A" },
+  { key: "Series B", label: "Series B" },
+  { key: "Series C", label: "Series C and later" },
 ] as const;
 
 /** "Healthcare AI / admin automation" -> "Healthcare AI" for compact tags. */

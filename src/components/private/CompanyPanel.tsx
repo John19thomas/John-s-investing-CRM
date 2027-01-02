@@ -1,4 +1,4 @@
-import { format, formatDistanceToNow } from "date-fns";
+import { format } from "date-fns";
 import { ExternalLink, FileText, Loader2, Pencil, Sparkles, Trash2, Upload } from "lucide-react";
 import { useRef, useState } from "react";
 import { toast } from "sonner";
@@ -87,7 +87,6 @@ function PanelBody({
       "My investment",
       company.investedAmount != null ? moneyCompact(company.investedAmount, ccy) : null,
     ],
-    ["Updated", formatDistanceToNow(new Date(company.updatedAt), { addSuffix: true })],
   ] as const;
 
   return (
@@ -242,7 +241,7 @@ function Section({
   return (
     <section className="border-b border-line px-6 py-8 sm:px-10">
       <div className="mb-5 flex items-center justify-between gap-3">
-        <h3 className="label-caps text-ink-3">{title}</h3>
+        <h3 className="font-serif text-[24px] leading-tight">{title}</h3>
         {right}
       </div>
       {children}
@@ -266,7 +265,7 @@ function Notes({ company }: { company: Company }) {
 
   return (
     <Section title="Notes and context">
-      <div className="rounded-[6px] border border-line bg-paper transition-colors focus-within:border-brand/60">
+      <div className="rounded-[14px] border border-line bg-paper transition-colors focus-within:border-brand/60">
         <textarea
           value={body}
           onChange={(e) => setBody(e.target.value)}

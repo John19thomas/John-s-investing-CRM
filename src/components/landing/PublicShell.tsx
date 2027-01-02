@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 
-/** Light theme for the pages anyone can read. The owner's dashboard keeps the dark green theme. */
+/** Frame for the pages anyone can read. Same royal green theme as the dashboard. */
 export function PublicShell({ children }: { children: ReactNode }) {
-  return <div className="theme-light min-h-dvh bg-paper text-ink">{children}</div>;
+  return <div className="min-h-dvh text-ink">{children}</div>;
 }

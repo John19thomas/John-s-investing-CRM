@@ -1,5 +1,4 @@
-import { formatDistanceToNow } from "date-fns";
-import { Building2, LayoutGrid, Plus, Rows3 } from "lucide-react";
+import { Building2, FileText, LayoutGrid, Plus, Rows3 } from "lucide-react";
 import {
   DndContext,
   DragOverlay,
@@ -30,13 +29,15 @@ import { CompanyPanel } from "@/components/private/CompanyPanel";
 import { CompanyLogo } from "@/components/holdings/CompanyLogo";
 import { STATUS_COLOR, StatusDot } from "@/components/private/StatusDot";
 import { thesisLead } from "@/components/private/Thesis";
-import { useCompanies, useSetCompanyStatus } from "@/data/hooks";
+import { useCompanies, useDocuments, useSetCompanyStatus } from "@/data/hooks";
 import { useRepo } from "@/data/RepoContext";
 import {
+  DOC_TYPE_LABEL,
   STATUS_LABEL,
   STATUS_ORDER,
   type Company,
   type CompanyStatus,
+  type DocType,
   type Region,
 } from "@/data/types";
 import { moneyCompact } from "@/lib/format";
@@ -273,7 +274,7 @@ function Column({
       </div>
       <div
         className={cn(
-          "min-h-[140px] space-y-3 rounded-[8px] p-1 transition-colors",
+          "min-h-[140px] space-y-3 rounded-[14px] p-1 transition-colors",
           dragging && "outline outline-1 outline-line outline-dashed",
           isOver && "bg-brand/[0.07] outline-brand/60",
         )}
@@ -282,7 +283,7 @@ function Column({
           <DraggableCard key={c.id} c={c} onOpen={onOpen} />
         ))}
         {companies.length === 0 && (
-          <div className="rounded-[6px] border border-dashed border-line px-4 py-8 text-center text-[13px] text-ink-3">
+          <div className="rounded-[14px] border border-dashed border-line px-4 py-8 text-center text-[13px] text-ink-3">
             {dragging ? "Drop here" : "Nothing here yet"}
           </div>
         )}
@@ -314,11 +315,25 @@ function DraggableCard({ c, onOpen }: { c: Company; onOpen: (id: string) => void
   );
 }
 
+/** What is attached to a company, e.g. "IC memo" or "2 documents". */
+function MemoTag({ id }: { id: string }) {
+  const docs = useDocuments(id).data ?? [];
+  if (docs.length === 0) return null;
+  const memo = docs.find((d) => d.docType === "memo");
+  return (
+    <span className="inline-flex items-center gap-1.5 text-ink-2">
+      <FileText className="size-3.5" aria-hidden />
+      {memo ? "Memo" : DOC_TYPE_LABEL[(docs[0]!.docType ?? "other") as DocType]}
+      {docs.length > 1 && ` +${docs.length - 1}`}
+    </span>
+  );
+}
+
 function CompanyCard({ c, lifted }: { c: Company; lifted?: boolean }) {
   return (
     <div
       className={cn(
-        "w-full rounded-[6px] border border-line bg-surface p-5 text-left transition-[border-color,transform,box-shadow] duration-300 hover:-translate-y-0.5 hover:border-brand/50",
+        "w-full rounded-[14px] border border-line bg-surface p-5 text-left transition-[border-color,transform,box-shadow] duration-300 hover:-translate-y-0.5 hover:border-brand/50",
         lifted && "rotate-[1.5deg] border-brand/60 shadow-2xl",
       )}
     >
@@ -329,7 +344,7 @@ function CompanyCard({ c, lifted }: { c: Company; lifted?: boolean }) {
             website={c.website?.replace(/^https?:\/\//, "").replace(/\/.*$/, "")}
             size={32}
           />
-          <span className="truncate font-medium tracking-tight">{c.name}</span>
+          <span className="font-serif truncate text-[20px] leading-tight">{c.name}</span>
         </span>
         {c.stage && (
           <span className="shrink-0 rounded-sm bg-paper-2 px-1.5 py-0.5 text-[11px] text-ink-2">
@@ -339,7 +354,7 @@ function CompanyCard({ c, lifted }: { c: Company; lifted?: boolean }) {
       </div>
       {c.sector && <div className="mt-0.5 text-[13px] text-ink-3">{c.sector}</div>}
       {c.thesis && (
-        <p className="font-serif mt-3 line-clamp-3 text-[16px] leading-snug text-ink-2">
+        <p className="mt-3 line-clamp-4 text-[14px] leading-relaxed text-ink-2">
           {thesisLead(c.thesis)}
         </p>
       )}
@@ -349,7 +364,7 @@ function CompanyCard({ c, lifted }: { c: Company; lifted?: boolean }) {
             ? `${moneyCompact(c.lastValuation, c.valuationCurrency)} val.`
             : ""}
         </span>
-        <span>{formatDistanceToNow(new Date(c.updatedAt), { addSuffix: true })}</span>
+        <MemoTag id={c.id} />
       </div>
     </div>
   );
@@ -368,7 +383,7 @@ function ListView({ companies, onOpen }: { companies: Company[]; onOpen: (id: st
               <th className="px-3 text-left font-medium">Stage</th>
               <th className="px-3 text-right font-medium">Valuation</th>
               <th className="px-3 text-right font-medium">My investment</th>
-              <th className="py-3 pr-6 pl-3 text-right font-medium">Updated</th>
+              <th className="py-3 pr-6 pl-3 text-right font-medium">Attached</th>
             </tr>
           </thead>
           <tbody>
@@ -398,7 +413,7 @@ function ListView({ companies, onOpen }: { companies: Company[]; onOpen: (id: st
                     : "—"}
                 </td>
                 <td className="py-3.5 pr-6 pl-3 text-right text-ink-3">
-                  {formatDistanceToNow(new Date(c.updatedAt), { addSuffix: true })}
+                  <MemoTag id={c.id} />
                 </td>
               </tr>
             ))}

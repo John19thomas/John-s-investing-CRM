@@ -18,18 +18,21 @@ export default function AppShell() {
 
   return (
     <div className="min-h-dvh bg-paper pb-[calc(68px+env(safe-area-inset-bottom))] md:pb-0">
-      <header className="sticky top-0 z-30 bg-paper/90 backdrop-blur">
-        <div className="mx-auto flex h-20 max-w-[1320px] items-center gap-10 px-5 sm:px-10">
+      <header className="sticky top-0 z-30 border-b border-line bg-paper/85 backdrop-blur-md">
+        <div className="mx-auto flex h-[72px] max-w-[1320px] items-center gap-6 px-5 sm:px-10">
           <Wordmark to="/" />
-          <nav className="ml-auto hidden items-center gap-9 md:flex" aria-label="Sections">
+          <nav
+            className="hidden gap-1 rounded-full border border-line p-1 md:flex"
+            aria-label="Sections"
+          >
             {TABS.map((t) => (
               <NavLink
                 key={t.to}
                 to={t.to}
                 className={({ isActive }) =>
                   cn(
-                    "label-caps transition-colors",
-                    isActive ? "text-ink" : "text-ink-3 hover:text-ink",
+                    "rounded-full px-4 py-1.5 text-[14px] font-medium transition-colors",
+                    isActive ? "bg-ink text-paper" : "text-ink-2 hover:text-ink",
                   )
                 }
               >
@@ -37,7 +40,7 @@ export default function AppShell() {
               </NavLink>
             ))}
           </nav>
-          <div className="label-caps ml-auto md:ml-0">
+          <div className="ml-auto text-[14px]">
             <button
               type="button"
               onClick={async () => {

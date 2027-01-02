@@ -2,15 +2,14 @@
 @import "tw-animate-css";
 
 /*
- * Design tokens. Flat deep green with white type. Heavy uppercase Inter for display
- * headlines, a serif (Newsreader) for statements, small tracked uppercase labels, hairline
- * dividers instead of cards, one green accent.
- * Chart colours are categorical slots tuned for the dark green background:
- * series-1 mint, series-2 sky, series-3 amber, series-4 lilac.
+ * Design tokens. The brand shared with JT's Venture Desk: royal green, white type,
+ * Instrument Serif for headlines and names, Inter for everything else, hairline dividers,
+ * pill tabs and chips, small tracked uppercase labels. Colour is kept for data.
+ * Chart colours: series-1 mint, series-2 sky, series-3 amber, series-4 lilac.
  */
 @theme inline {
   --font-sans: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
-  --font-serif: "Newsreader Variable", ui-serif, Georgia, serif;
+  --font-serif: "Instrument Serif", "Iowan Old Style", ui-serif, Georgia, serif;
 
   --color-background: var(--paper);
   --color-foreground: var(--ink);
@@ -48,77 +47,36 @@
   --color-series-4: var(--series-4);
   --color-grid: var(--grid);
 
-  --radius-sm: 4px;
-  --radius-md: 6px;
-  --radius-lg: 8px;
-  --radius-xl: 8px;
-  --radius-2xl: 10px;
-  --radius-3xl: 12px;
+  --radius-sm: 8px;
+  --radius-md: 10px;
+  --radius-lg: 12px;
+  --radius-xl: 14px;
+  --radius-2xl: 14px;
+  --radius-3xl: 18px;
 }
 
 :root {
   color-scheme: dark;
-  --paper: #0a1c15;
-  --paper-2: #10271e;
-  --surface: #0c2119;
+  --paper: #0b2a1f;
+  --paper-2: #15382b;
+  --surface: #103527;
   --ink: #ffffff;
-  --ink-2: #c4d0ca;
-  --ink-3: #8b9d94;
-  --line: #1d3a2e;
-  --grid: #142d23;
-  --brand: #6fcf8f;
+  --ink-2: rgba(255, 255, 255, 0.88);
+  --ink-3: rgba(255, 255, 255, 0.68);
+  --line: rgba(232, 240, 224, 0.14);
+  --grid: rgba(232, 240, 224, 0.1);
+  --brand: #ffffff;
 
   /* Gains/losses: readable on the green background, always paired with a sign + arrow. */
-  --gain: #6fdc95;
-  --loss: #ff8a8a;
+  --gain: #7fe3a3;
+  --loss: #ffa39b;
 
-  --series-1: #6fcf8f;
+  --series-1: #8fdcab;
   --series-2: #7cc4ff;
   --series-3: #f5c26b;
   --series-4: #c3a6ff;
 }
 
-/* Public pages: white, hairlines, one green accent. */
-.theme-light {
-  color-scheme: light;
-  --paper: #ffffff;
-  --paper-2: #f4f5f6;
-  --surface: #ffffff;
-  --ink: #17191c;
-  --ink-2: #4b5058;
-  --ink-3: #6f757e;
-  --line: #e7e8eb;
-  --grid: #eef0f2;
-  --brand: #1a8a55;
-  --gain: #157a48;
-  --loss: #c8322f;
-  --series-1: #1a8a55;
-  --series-2: #2f74e0;
-  --series-3: #c27803;
-  --series-4: #7c5ce0;
-}
-.theme-light .font-display {
-  font-weight: 600;
-  letter-spacing: -0.04em;
-  line-height: 1.02;
-  text-transform: none;
-}
-.theme-light .font-serif {
-  font-family: var(--font-sans);
-}
-.theme-light .label-caps {
-  font-size: 13px;
-  font-weight: 600;
-  letter-spacing: 0;
-  text-transform: none;
-}
-body:has(.theme-light) {
-  background: #ffffff;
-}
-.dot-grid {
-  background-image: radial-gradient(#dfe1e5 1px, transparent 1px);
-  background-size: 16px 16px;
-}
 @keyframes record-in {
   from {
     opacity: 0;
@@ -148,7 +106,9 @@ html {
 }
 
 body {
-  background: var(--paper);
+  background: var(--paper)
+    radial-gradient(900px 500px at 85% -10%, rgba(255, 255, 255, 0.08), transparent 60%) fixed
+    no-repeat;
   color: var(--ink);
   font-family: var(--font-sans);
   font-feature-settings: "cv11", "ss01";
@@ -166,12 +126,12 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
-/* Display headlines: heavy uppercase Inter, set tight. */
+/* Display headlines and names: Instrument Serif. */
 .font-display {
-  font-weight: 800;
-  letter-spacing: -0.035em;
-  line-height: 0.92;
-  text-transform: uppercase;
+  font-family: var(--font-serif);
+  font-weight: 400;
+  letter-spacing: -0.01em;
+  line-height: 1.04;
 }
 
 /* Statements: large serif. */
@@ -184,8 +144,8 @@ body {
 /* Small tracked uppercase labels (navigation, section kickers). */
 .label-caps {
   font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.16em;
+  font-weight: 500;
+  letter-spacing: 0.12em;
   text-transform: uppercase;
 }
 

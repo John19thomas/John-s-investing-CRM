@@ -10,6 +10,8 @@
   `private_companies.public_profile`; its `thesis` there is the owner's published view,
   without figures from decks or IC memos. Never publish the private thesis, notes, metrics, valuation or documents,
   its internal stage, or whether it is tracked or invested in. Use only publicly announced rounds.
+- Brand: shared with jts-venturedesk.vercel.app. Royal green `#0b2a1f`, white type, Instrument Serif
+  headlines, Inter text, pill tabs and chips, hairline dividers, dot logo with the last word in italics.
 - The public site never shows or links to a sign-in. `/login` is the owner's unlinked way in.
 - Read-only by design: never add code that places or modifies broker orders.
 - Before pushing: `bun run typecheck && bun run lint && bun run test && bun run build`.

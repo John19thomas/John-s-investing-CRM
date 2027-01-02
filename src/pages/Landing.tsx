@@ -1,16 +1,22 @@
-import { formatDistanceToNowStrict } from "date-fns";
-import { ArrowRight } from "lucide-react";
-import { useEffect, type ReactNode } from "react";
+import { format } from "date-fns";
+import { useEffect, useState } from "react";
 import { Link, useLocation } from "react-router";
 import { useAuth } from "@/auth/AuthContext";
 import { Wordmark } from "@/components/app/Wordmark";
-import { usePortfolio } from "@/components/landing/data";
-import { PipelineWindow } from "@/components/landing/PipelineWindow";
+import { usePortfolio, type Region } from "@/components/landing/data";
+import { Pipeline } from "@/components/landing/Pipeline";
 import { PortfolioWindow } from "@/components/landing/PortfolioWindow";
 import { PublicShell } from "@/components/landing/PublicShell";
+import { cn } from "@/lib/utils";
 
-// Open to everyone. White CRM-style page: centred headline · the live pipeline as a product
-// window · the public markets tracker below. Copy uses no commas or full stops; "·" separates.
+// Open to everyone. Laid out like JT's Venture Desk: logo and pill tabs · serif headline ·
+// startup write-ups for India or Europe · public markets below.
+
+const TABS = [
+  { hash: "#india", label: "India" },
+  { hash: "#europe", label: "Europe" },
+  { hash: "#portfolio", label: "Public markets" },
+] as const;
 
 export default function Landing() {
   const { session } = useAuth();
@@ -23,99 +29,103 @@ export default function Landing() {
       .sort()
       .at(-1) ?? null;
 
-  // Links such as /#portfolio: scroll once the content above has its real height.
-  const { hash } = useLocation();
+  const { hash, key } = useLocation();
+  const [query, setQuery] = useState("");
+  const [region, setRegion] = useState<Region>(hash === "#europe" ? "europe" : "india");
+  if (hash === "#india" && region !== "india") setRegion("india");
+  if (hash === "#europe" && region !== "europe") setRegion("europe");
+
+  // Scroll once the content above has its real height. "key" changes on every tab click.
   const loaded = !q.isLoading;
   useEffect(() => {
-    if (hash && loaded) document.getElementById(hash.slice(1))?.scrollIntoView();
-  }, [hash, loaded]);
+    if (!hash || !loaded) return;
+    const id = hash === "#portfolio" ? "portfolio" : "pipeline";
+    document.getElementById(id)?.scrollIntoView();
+  }, [hash, key, loaded]);
+
+  const active = hash || "#india";
 
   return (
     <PublicShell>
-      <header className="sticky top-0 z-30 border-b border-line bg-white/85 backdrop-blur-md">
-        <div className="mx-auto flex h-16 max-w-[1320px] items-center gap-6 px-5 sm:px-10">
+      <header className="sticky top-0 z-30 border-b border-line bg-paper/85 backdrop-blur-md">
+        <div className="flex flex-wrap items-center gap-x-6 gap-y-3 px-4 py-3.5 sm:px-7">
           <Wordmark />
-          <nav className="ml-auto flex items-center gap-5 text-[14px] font-medium text-ink-2 sm:gap-7">
-            <a href="#pipeline" className="hover:text-ink">
-              Pipeline
-            </a>
-            <a href="#portfolio" className="hover:text-ink">
-              Public markets
-            </a>
+          <nav
+            aria-label="Sections"
+            className="flex gap-1 rounded-full border border-line p-1 max-sm:order-2 max-sm:w-full"
+          >
+            {TABS.map((t) => (
+              <Link
+                key={t.hash}
+                to={t.hash}
+                className={cn(
+                  "rounded-full px-4 py-1.5 text-center text-[14px] font-medium whitespace-nowrap max-sm:flex-1",
+                  active === t.hash ? "bg-ink text-paper" : "text-ink-2 hover:text-ink",
+                )}
+              >
+                {t.label}
+              </Link>
+            ))}
+          </nav>
+          <div className="ml-auto flex items-center gap-3 max-lg:order-3 max-lg:w-full">
+            <input
+              type="search"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Search startups and backers"
+              aria-label="Search startups and backers"
+              className="w-full rounded-[10px] border border-line bg-ink/[0.04] px-3 py-2 text-[16px] outline-none placeholder:text-ink-3 focus:border-ink sm:text-[15px] lg:w-[260px]"
+            />
             {session && (
               <Link
                 to="/app/india"
-                className="rounded-[8px] bg-ink px-3.5 py-2 text-white hover:bg-ink/85 max-sm:hidden"
+                className="rounded-full border border-ink/25 px-4 py-2 text-[14px] font-medium whitespace-nowrap hover:border-ink"
               >
-                Open dashboard
+                Dashboard
               </Link>
             )}
-          </nav>
+          </div>
         </div>
       </header>
 
-      <main className="mx-auto max-w-[1320px] border-line min-[1400px]:border-x min-[1400px]:border-dashed">
-        <section className="px-5 pt-14 pb-10 text-center sm:px-10 sm:pt-16 sm:pb-12">
-          <h1 className="mx-auto max-w-[20ch] text-[44px] leading-[1.02] font-semibold tracking-[-0.045em] text-balance sm:text-[72px]">
-            Every company <br />I track in one place
+      <main className="mx-auto max-w-[1240px] px-4 pb-16 sm:px-7">
+        <section className="pt-11 pb-8">
+          <p className="label-caps">JT's Investing Desk</p>
+          <h1 className="font-serif mt-2.5 max-w-[19ch] text-[clamp(40px,6vw,68px)] leading-[1.02] tracking-[-0.01em] text-balance">
+            The startups I track and the public companies I own
           </h1>
-          <p className="mx-auto mt-6 max-w-[46ch] text-[17px] leading-relaxed text-ink-2 sm:text-[19px]">
-            A startup pipeline across India and Europe with my public markets portfolio alongside
-          </p>
-          <div className="mt-8 flex flex-wrap justify-center gap-3">
-            <a
-              href="#pipeline"
-              className="group inline-flex items-center gap-2 rounded-[10px] bg-ink px-5 py-3 text-[15px] font-medium text-white hover:bg-ink/85"
-            >
-              Explore the pipeline
-              <ArrowRight
-                className="size-4 transition-transform group-hover:translate-x-0.5"
-                aria-hidden
-              />
-            </a>
-            <a
-              href="#portfolio"
-              className="inline-flex items-center rounded-[10px] border border-line bg-white px-5 py-3 text-[15px] font-medium hover:bg-paper-2"
-            >
-              See public markets
-            </a>
-          </div>
         </section>
 
-        <section id="pipeline" className="dot-grid scroll-mt-16 border-y border-line">
-          <div className="px-3 py-6 sm:px-10 sm:py-12">
-            <h2 className="sr-only">Startup pipeline</h2>
-            <PipelineWindow data={d} loading={q.isLoading} />
-          </div>
+        <section
+          id="pipeline"
+          className="scroll-mt-36 border-t border-line pt-8 lg:scroll-mt-[72px]"
+        >
+          <Pipeline key={region} region={region} query={query} data={d} loading={q.isLoading} />
+          <p className="mt-5 text-[12px] text-ink-3">
+            My own views · company facts and rounds as reported publicly
+          </p>
         </section>
 
         <section
           id="portfolio"
-          className="scroll-mt-16 px-5 pt-20 pb-10 sm:px-10 sm:pt-32 sm:pb-14"
+          className="mt-16 scroll-mt-36 border-t border-line pt-8 lg:scroll-mt-[72px]"
         >
-          <h2 className="max-w-[18ch] text-[34px] leading-[1.05] font-semibold tracking-[-0.04em] text-balance sm:text-[56px]">
-            Public markets <Muted>split between India and global</Muted>
-          </h2>
-          <p className="mt-5 text-[15px] text-ink-2">
-            {pricesAt
-              ? `Live prices · last quote ${formatDistanceToNowStrict(new Date(pricesAt), { addSuffix: true })}`
-              : "Live prices"}{" "}
-            · open any company for its research
-          </p>
-        </section>
-        <section className="dot-grid border-y border-line px-3 py-6 sm:px-10 sm:py-12">
+          <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
+            <h2 className="font-serif text-[30px] leading-tight">Public markets</h2>
+            {pricesAt && (
+              <p className="text-[13px] text-ink-3">
+                Prices as of {format(new Date(pricesAt), "d MMM yyyy")}
+              </p>
+            )}
+          </div>
           <PortfolioWindow data={d} loading={q.isLoading} />
         </section>
       </main>
 
-      <footer className="mx-auto flex max-w-[1320px] flex-col gap-2 px-5 py-8 text-[13px] text-ink-3 sm:flex-row sm:justify-between sm:px-10">
+      <footer className="flex flex-wrap justify-between gap-x-4 gap-y-1 border-t border-line px-4 py-4.5 text-[12px] text-ink-3 sm:px-7">
         <span>Prices from Yahoo Finance and Kite</span>
         <span>Not investment advice · © John Thomas</span>
       </footer>
     </PublicShell>
   );
 }
-
-const Muted = ({ children }: { children: ReactNode }) => (
-  <span className="text-ink-3">{children}</span>
-);

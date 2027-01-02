@@ -23,7 +23,7 @@ export function LiveBadge({ scope, holdings }: { scope: PortfolioScope; holdings
   if (!latest && !q.isFetching) return null;
   return (
     <span
-      className="inline-flex items-center gap-2 rounded-full border border-line bg-surface px-3 py-1 text-[12px] text-ink-2"
+      className="font-sans inline-flex items-center gap-2 rounded-full border border-line bg-surface px-3 py-1 text-[12px] text-ink-2"
       title={q.data?.failed.length ? `No quote for ${q.data.failed.join(", ")}` : undefined}
     >
       <span className="relative flex size-2">

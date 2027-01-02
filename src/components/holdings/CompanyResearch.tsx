@@ -1,6 +1,6 @@
 // Published research on a listed company: shared by the signed-in holding page and the public
 // company page, so nothing here may depend on position sizes.
-import { formatDistanceToNow } from "date-fns";
+import { format } from "date-fns";
 import { ExternalLink, FileText } from "lucide-react";
 import { Card, CardHeader, Skeleton, StatTile } from "@/components/app/primitives";
 import type { CompanyProfile, FinancialPeriod, Holding } from "@/data/types";
@@ -9,7 +9,7 @@ import { moneyMillions, multiple, pct } from "@/lib/format";
 type Priced = Pick<Holding, "lastPrice" | "currency">;
 
 export function SectionTitle({ children }: { children: React.ReactNode }) {
-  return <h2 className="label-caps mb-5 text-brand">{children}</h2>;
+  return <h2 className="font-serif mb-4 text-[30px] leading-tight">{children}</h2>;
 }
 
 export function Presentation({ profile }: { profile: CompanyProfile }) {
@@ -205,7 +205,7 @@ export function CheatsheetCard({ profile }: { profile: CompanyProfile }) {
             "Written by Claude from the latest results",
             profile.nextEarningsDate && `next results ${profile.nextEarningsDate}`,
             profile.researchedAt &&
-              `updated ${formatDistanceToNow(new Date(profile.researchedAt), { addSuffix: true })}`,
+              `updated ${format(new Date(profile.researchedAt), "d MMM yyyy")}`,
           ]
             .filter(Boolean)
             .join(" · ")}
@@ -351,9 +351,8 @@ export function Financials({
       </Card>
       <p className="mt-3 text-[13px] text-ink-3">
         Researched by Claude from public filings
-        {profile.researchedAt &&
-          ` ${formatDistanceToNow(new Date(profile.researchedAt), { addSuffix: true })}`}
-        . Check figures against the source documents before relying on them.
+        {profile.researchedAt && ` on ${format(new Date(profile.researchedAt), "d MMM yyyy")}`}.
+        Check figures against the source documents before relying on them.
         {profile.notes && <> Notes: {profile.notes}</>}
       </p>
     </section>
