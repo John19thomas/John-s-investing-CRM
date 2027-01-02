@@ -38,6 +38,7 @@ const sections = [
 export const router = createBrowserRouter([
   { path: "/", element: <Landing /> },
   { path: "/company/:symbol", element: page(<PublicCompanyPage />) },
+  // The owner's own way in. Not linked from anywhere on the site.
   { path: "/login", element: page(<Login />) },
   { path: "/reset-password", element: page(<ResetPassword />) },
   {
@@ -54,7 +55,7 @@ export const router = createBrowserRouter([
   {
     path: "/kite/callback",
     element: (
-      <RequireAuth>
+      <RequireAuth to="/login">
         <RepoProvider mode="live">{page(<KiteCallback />)}</RepoProvider>
       </RequireAuth>
     ),

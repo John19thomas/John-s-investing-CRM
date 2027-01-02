@@ -163,7 +163,7 @@ export function PillButton({
         "label-caps inline-flex items-center justify-center gap-2 rounded-[4px] px-5 py-3 transition-all disabled:pointer-events-none disabled:opacity-50",
         variant === "solid"
           ? "bg-ink text-paper hover:bg-brand"
-          : "border border-white/25 bg-transparent text-ink hover:border-white/60",
+          : "border border-ink/25 bg-transparent text-ink hover:border-ink/60",
         className,
       )}
     >

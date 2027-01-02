@@ -22,7 +22,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
 export const useAuth = () => useContext(Ctx);
 
-export function RequireAuth({ children }: { children: ReactNode }) {
+/** Visitors never see a sign-in prompt: dashboard links send them to the open home page. */
+export function RequireAuth({ children, to = "/" }: { children: ReactNode; to?: string }) {
   const { session, loading } = useAuth();
   const location = useLocation();
   if (loading) {
@@ -33,6 +34,6 @@ export function RequireAuth({ children }: { children: ReactNode }) {
     );
   }
   if (!session)
-    return <Navigate to="/login" replace state={{ from: location.pathname + location.search }} />;
+    return <Navigate to={to} replace state={{ from: location.pathname + location.search }} />;
   return <>{children}</>;
 }

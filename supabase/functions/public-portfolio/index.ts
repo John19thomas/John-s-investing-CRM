@@ -1,6 +1,6 @@
 // public-portfolio: the data behind the public landing page.
 // GET or POST, no sign-in needed. Visitors get percentages only (weights, day moves, returns),
-// company names and logos, and counts for the private tracker. With ?symbol=XYZ it returns one held
+// and company names and logos. With ?symbol=XYZ it returns one held
 // listed company: the same percentages plus its published research and financials. When the caller is signed in as
 // the owner, amounts are included too. A private company is listed only when it has a public_profile,
 // and only that text is returned: never the thesis, risks, notes, metrics, valuation or documents.
@@ -267,23 +267,26 @@ Deno.serve(async (req) => {
 
   const { data: priv } = await admin
     .from("private_companies")
-    .select("name, website, sector, region, status, public_profile")
-    .eq("user_id", owner);
-  const count = (s: string) => (priv ?? []).filter((c) => c.status === s).length;
+    .select("name, website, sector, public_profile")
+    .eq("user_id", owner)
+    .not("public_profile", "is", null);
 
+  // Curated public text only. The stage is the last announced round, not our internal stage, and
+  // whether a company is tracked or invested in is never returned.
   const text = (x: unknown) => (typeof x === "string" && x.trim() ? x : null);
   const startups = (priv ?? [])
-    .filter((c) => c.region === "india" && c.public_profile)
     .map((c) => ({ c, p: c.public_profile as Record<string, unknown> }))
+    .filter(({ p }) => p.region === "india" || p.region === "europe")
     .sort((a, b) => Number(a.p.order ?? 99) - Number(b.p.order ?? 99))
     .map(({ c, p }) => ({
       name: c.name,
       website:
-        text(c.website)
+        (text(p.website) ?? text(c.website))
           ?.replace(/^https?:\/\/(www\.)?/, "")
           .replace(/\/$/, "") ?? null,
       sector: c.sector,
-      status: c.status === "invested" ? "invested" : "tracking",
+      region: p.region,
+      stage: text(p.stage) ?? "Early",
       line: text(p.line),
       location: text(p.location),
       founded: text(p.founded),
@@ -305,11 +308,5 @@ Deno.serve(async (req) => {
     holdings,
     updates,
     startups,
-    private: {
-      total: (priv ?? []).length,
-      tracking: count("watching"),
-      invested: count("invested"),
-      passed: count("passed"),
-    },
   });
 });

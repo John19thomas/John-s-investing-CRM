@@ -20,6 +20,7 @@ import {
   Sources,
   Valuation,
 } from "@/components/holdings/CompanyResearch";
+import { PublicShell } from "@/components/landing/PublicShell";
 import { toPeriod, toProfile } from "@/data/liveRepo";
 import { pct } from "@/lib/format";
 import { supabase } from "@/lib/supabase";
@@ -65,7 +66,7 @@ export default function PublicCompanyPage() {
   const book = d?.holding?.segment === "india" ? "India equities" : "Global equities";
 
   return (
-    <div className="min-h-dvh bg-paper">
+    <PublicShell>
       <header className="mx-auto flex h-20 max-w-[1320px] items-center px-5 sm:px-10">
         <Wordmark to="/" />
       </header>
@@ -74,7 +75,7 @@ export default function PublicCompanyPage() {
           to="/#portfolio"
           className="inline-flex items-center gap-1.5 text-[14px] text-ink-3 hover:text-ink"
         >
-          <ArrowLeft className="size-4" aria-hidden /> Portfolio
+          <ArrowLeft className="size-4" aria-hidden /> Public markets
         </Link>
         {q.isLoading ? (
           <Skeleton className="h-[480px]" />
@@ -150,6 +151,6 @@ export default function PublicCompanyPage() {
           </>
         )}
       </main>
-    </div>
+    </PublicShell>
   );
 }

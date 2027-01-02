@@ -93,13 +93,13 @@ export default function RevolutPage() {
           s.lastSynced ? (
             <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
               <span>
-                Revolut and Trading 212 · last updated{" "}
+                Trading 212 · last updated{" "}
                 {formatDistanceToNow(new Date(s.lastSynced), { addSuffix: true })}
               </span>
               <LiveBadge scope="revolut" holdings={all} />
             </div>
           ) : (
-            "US and European stocks held at Revolut and Trading 212."
+            "US and European stocks held at Trading 212."
           )
         }
         actions={actions}

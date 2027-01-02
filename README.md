@@ -1,7 +1,7 @@
 # John Thomas · Investing Dashboard
 
-One view of every investment: Indian equities synced from Zerodha Kite, global equities imported
-from Revolut CSV statements, and a private-markets pipeline (Global and India) where Claude reads
+One view of every investment: Indian equities synced from Zerodha Kite, global equities synced
+from Trading 212, and a private-markets pipeline (Global and India) where Claude reads
 IC memos. The site at `/` is open to read (percentages, public research and published startup profiles only); amounts, notes and documents sit behind the owner's sign-in at `/app`.
 
 ## Stack

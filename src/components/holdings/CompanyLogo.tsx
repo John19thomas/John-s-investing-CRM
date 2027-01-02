@@ -34,7 +34,7 @@ export function CompanyLogo({
   return (
     <span
       className={cn(
-        "grid shrink-0 place-items-center overflow-hidden rounded-[10px] border border-white/10",
+        "grid shrink-0 place-items-center overflow-hidden rounded-[10px] border border-ink/10",
         showImg ? "bg-white" : "bg-paper-2 font-medium text-ink-2",
         className,
       )}

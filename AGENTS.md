@@ -7,7 +7,9 @@
 - Data access goes through the `Repo` interface (`src/data/types.ts`): `liveRepo` (Supabase) for
   `/app/*`. The open website (`/`, `/company/:symbol`) reads only the `public-portfolio` function.
 - Privacy: visitors get percentages, never amounts. A private company is public only through
-  `private_companies.public_profile`; never publish its thesis, notes, valuation or documents.
+  `private_companies.public_profile`; never publish its thesis, notes, valuation or documents,
+  its internal stage, or whether it is tracked or invested in. Use only publicly announced rounds.
+- The public site never shows or links to a sign-in. `/login` is the owner's unlinked way in.
 - Read-only by design: never add code that places or modifies broker orders.
 - Before pushing: `bun run typecheck && bun run lint && bun run test && bun run build`.
 - Do not rewrite published git history (no force pushes or amending pushed commits).

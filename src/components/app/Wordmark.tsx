@@ -1,14 +1,14 @@
 import { Link } from "react-router";
 import { cn } from "@/lib/utils";
 
-/** Tile mark in the site palette: mint and white on green. */
+/** Tile mark in the site palette: the theme accent and ink. */
 export function BrandMark({ className }: { className?: string }) {
   return (
     <span aria-hidden className={cn("grid size-6 shrink-0 grid-cols-2 gap-[3px]", className)}>
-      <span className="rounded-[3px] bg-[#5ef0b0]" />
-      <span className="rounded-[3px] bg-white/80" />
-      <span className="rounded-[3px] bg-white/35" />
-      <span className="rounded-full bg-[#5ef0b0]/60" />
+      <span className="rounded-[3px] bg-brand" />
+      <span className="rounded-[3px] bg-ink/80" />
+      <span className="rounded-[3px] bg-ink/35" />
+      <span className="rounded-full bg-brand/60" />
     </span>
   );
 }
