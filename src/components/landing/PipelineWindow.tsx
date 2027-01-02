@@ -18,6 +18,7 @@ import { sectorTag, STAGES, type Portfolio, type Region, type Startup } from "./
 const REGIONS: { key: Region; label: string; flag: string }[] = [
   { key: "india", label: "India", flag: "🇮🇳" },
   { key: "europe", label: "Europe", flag: "🇪🇺" },
+  { key: "global", label: "Global", flag: "🌍" },
 ];
 
 /** CRM-style window: sidebar, board or table of startups, and a record preview. */
@@ -40,7 +41,8 @@ export function PipelineWindow({ data, loading }: { data: Portfolio | null; load
             .includes(words),
         )
       : inRegion;
-    // Same order as the board reads: column by column.
+    // By stage, then A to Z; the board and the record arrows follow the same order.
+    hits.sort((a, b) => a.name.localeCompare(b.name));
     return STAGES.flatMap((st) => hits.filter((s) => stageOf(s) === st.key));
   }, [all, region, query]);
 
@@ -88,7 +90,7 @@ export function PipelineWindow({ data, loading }: { data: Portfolio | null; load
           </a>
         ))}
         <p className="mt-auto px-2 text-[11px] leading-relaxed text-ink-3">
-          Public information only · rounds as reported in the press
+          My own views · company facts and rounds as reported publicly
         </p>
       </aside>
 
@@ -102,7 +104,7 @@ export function PipelineWindow({ data, loading }: { data: Portfolio | null; load
             ))}
           </div>
           <h3 className="mr-1 text-[14px] font-semibold max-lg:hidden">
-            {region === "india" ? "India pipeline" : "Europe pipeline"}
+            {REGIONS.find((r) => r.key === region)!.label} pipeline
           </h3>
           <div className="flex gap-1 rounded-[8px] bg-paper-2 p-0.5 max-lg:ml-auto">
             <Toggle on={view === "board"} onClick={() => setView("board")} label="Board view">
@@ -137,7 +139,7 @@ export function PipelineWindow({ data, loading }: { data: Portfolio | null; load
             {all.length === 0 ? "Pipeline unavailable right now" : `Nothing matches “${query}”`}
           </p>
         ) : view === "board" ? (
-          <Board rows={rows} open={open} onOpen={setOpen} />
+          <Board key={region} rows={rows} open={open} onOpen={setOpen} />
         ) : (
           <TableView rows={rows} open={open} onOpen={setOpen} />
         )}
@@ -233,7 +235,10 @@ function Board({ rows, open, onOpen }: ViewProps) {
           <section
             key={st.key}
             aria-label={st.label}
-            className="flex min-h-0 w-[264px] shrink-0 snap-start flex-col xl:w-auto xl:min-w-0"
+            className={cn(
+              "flex min-h-0 w-[264px] shrink-0 snap-start flex-col xl:w-auto xl:min-w-0",
+              cards.length === 0 && "max-xl:hidden",
+            )}
           >
             <header
               className="flex items-center gap-2 rounded-[8px] px-2.5 py-1.5 font-medium"
@@ -389,7 +394,7 @@ function RecordPanel({
       tabIndex={-1}
       aria-label={`${s.name} record`}
       onKeyDown={(e) => e.key === "Escape" && onClose()}
-      className="record-in absolute inset-y-0 right-0 z-20 flex w-full flex-col border-l border-line bg-white shadow-[-16px_0_40px_-20px_rgba(16,24,40,0.25)] outline-none sm:w-[380px]"
+      className="record-in absolute inset-y-0 right-0 z-20 flex w-full flex-col border-l border-line bg-white shadow-[-16px_0_40px_-20px_rgba(16,24,40,0.25)] outline-none sm:w-[440px]"
     >
       <div className="flex items-center gap-0.5 border-b border-line px-3 py-2">
         <button
@@ -420,7 +425,9 @@ function RecordPanel({
         <h4 className="mt-4 text-[22px] leading-tight font-semibold tracking-[-0.02em]">
           {s.name}
         </h4>
-        {s.line && <p className="mt-2 text-[15px] leading-relaxed text-ink-2">{s.line}</p>}
+        {(s.thesis?.view ?? s.line) && (
+          <p className="mt-2 text-[15px] leading-relaxed text-ink-2">{s.thesis?.view ?? s.line}</p>
+        )}
         <div className="mt-4">
           <StageTag s={s} />
         </div>
@@ -432,6 +439,7 @@ function RecordPanel({
             </div>
           ))}
         </dl>
+        {s.thesis && <Thesis t={s.thesis} />}
         {s.website && (
           <a
             href={`https://${s.website}`}
@@ -444,5 +452,36 @@ function RecordPanel({
         )}
       </div>
     </section>
+  );
+}
+
+function Thesis({ t }: { t: NonNullable<Startup["thesis"]> }) {
+  const parts = (
+    [
+      ["Why it matters", t.why],
+      ["Why now", t.now],
+      ["What has to go right", t.right],
+    ] as const
+  ).filter((x) => x[1]);
+  if (parts.length === 0 && t.risks.length === 0) return null;
+  return (
+    <div className="mt-6 space-y-5 border-t border-line pt-5 text-[14px] leading-relaxed">
+      {parts.map(([k, v]) => (
+        <section key={k}>
+          <h5 className="font-semibold">{k}</h5>
+          <p className="mt-1 text-ink-2">{v}</p>
+        </section>
+      ))}
+      {t.risks.length > 0 && (
+        <section>
+          <h5 className="font-semibold">Risks</h5>
+          <ul className="mt-1 list-disc space-y-1 pl-4 text-ink-2 marker:text-ink-3">
+            {t.risks.map((r) => (
+              <li key={r}>{r}</li>
+            ))}
+          </ul>
+        </section>
+      )}
+    </div>
   );
 }

@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/lib/supabase";
 
-export type Region = "india" | "europe";
+export type Region = "india" | "europe" | "global";
 export type Book = "india" | "global";
 
 export type Segment = {
@@ -39,6 +39,13 @@ export type Startup = {
   founders: string | null;
   round: string | null;
   investors: string | null;
+  thesis: {
+    view: string | null;
+    why: string | null;
+    now: string | null;
+    right: string | null;
+    risks: string[];
+  } | null;
 };
 export type ResultUpdate = {
   symbol: string;
@@ -82,7 +89,7 @@ export const STAGES = [
   { key: "Early", label: "Seed and earlier", dot: "#8b8fa3", tint: "#f3f4f6" },
   { key: "Series A", label: "Series A", dot: "#3b82f6", tint: "#eef5ff" },
   { key: "Series B", label: "Series B", dot: "#d98a04", tint: "#fff7e6" },
-  { key: "Series C", label: "Series C", dot: "#1f9d61", tint: "#eaf8f0" },
+  { key: "Series C", label: "Series C and later", dot: "#1f9d61", tint: "#eaf8f0" },
 ] as const;
 
 /** "Healthcare AI / admin automation" -> "Healthcare AI" for compact tags. */

@@ -3,7 +3,7 @@
 // and company names and logos. With ?symbol=XYZ it returns one held
 // listed company: the same percentages plus its published research and financials. When the caller is signed in as
 // the owner, amounts are included too. A private company is listed only when it has a public_profile,
-// and only that text is returned: never the thesis, risks, notes, metrics, valuation or documents.
+// and only that text is returned: never the private thesis, notes, metrics, valuation or documents.
 // Prices older than 5 minutes are refreshed first (Yahoo / Finnhub, see _shared/quotes.ts).
 // Secrets: FINNHUB_API_KEY (optional).
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
@@ -274,9 +274,20 @@ Deno.serve(async (req) => {
   // Curated public text only. The stage is the last announced round, not our internal stage, and
   // whether a company is tracked or invested in is never returned.
   const text = (x: unknown) => (typeof x === "string" && x.trim() ? x : null);
+  const thesis = (x: unknown) => {
+    if (!x || typeof x !== "object") return null;
+    const t = x as Record<string, unknown>;
+    return {
+      view: text(t.view),
+      why: text(t.why),
+      now: text(t.now),
+      right: text(t.right),
+      risks: Array.isArray(t.risks) ? t.risks.filter((r) => typeof r === "string") : [],
+    };
+  };
   const startups = (priv ?? [])
     .map((c) => ({ c, p: c.public_profile as Record<string, unknown> }))
-    .filter(({ p }) => p.region === "india" || p.region === "europe")
+    .filter(({ p }) => ["india", "europe", "global"].includes(String(p.region)))
     .sort((a, b) => Number(a.p.order ?? 99) - Number(b.p.order ?? 99))
     .map(({ c, p }) => ({
       name: c.name,
@@ -293,6 +304,7 @@ Deno.serve(async (req) => {
       founders: text(p.founders),
       round: text(p.round),
       investors: text(p.investors),
+      thesis: thesis(p.thesis),
     }));
 
   return json({

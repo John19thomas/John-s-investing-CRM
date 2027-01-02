@@ -60,7 +60,7 @@ export default function Landing() {
             Every company <br />I track in one place
           </h1>
           <p className="mx-auto mt-6 max-w-[46ch] text-[17px] leading-relaxed text-ink-2 sm:text-[19px]">
-            A startup pipeline across India and Europe with my public markets portfolio alongside
+            Startups from India to Europe and beyond with my public markets portfolio alongside
           </p>
           <div className="mt-8 flex flex-wrap justify-center gap-3">
             <a
