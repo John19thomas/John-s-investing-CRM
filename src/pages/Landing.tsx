@@ -91,8 +91,8 @@ export default function Landing() {
       <main className="mx-auto max-w-[1240px] px-4 pb-16 sm:px-7">
         <section className="pt-11 pb-8">
           <p className="label-caps">JT's Investing Desk</p>
-          <h1 className="font-serif mt-2.5 max-w-[19ch] text-[clamp(40px,6vw,68px)] leading-[1.02] tracking-[-0.01em] text-balance">
-            The startups I track and the public companies I own
+          <h1 className="font-serif mt-2.5 max-w-[22ch] text-[clamp(40px,6vw,68px)] leading-[1.02] tracking-[-0.01em] text-balance">
+            Exciting companies I track and my public markets portfolio
           </h1>
         </section>
 
